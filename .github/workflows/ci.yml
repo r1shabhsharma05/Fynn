@@ -134,7 +134,7 @@ jobs:
       # Blocks PRs that add dependencies with known vulnerabilities and
       # comments the details on the PR.
       - name: Review dependency changes
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: moderate
           comment-summary-in-pr: true
