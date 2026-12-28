@@ -32,8 +32,8 @@ void main() {
     expect(questGoalFor(0), 25);
     expect(questGoalFor(24), 25);
     expect(questGoalFor(25), 50);
-    expect(questGoalFor(881), 882);
-    expect(questGoalFor(882), 882);
+    expect(questGoalFor(881), 892);
+    expect(questGoalFor(892), 892);
   });
 
   testWidgets('streak screen shows real streak and continue',

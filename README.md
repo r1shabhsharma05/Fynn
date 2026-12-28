@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Placement interview preparation that works offline.</b><br />
-  882 questions · 16 sections · 20 companies · answers in simple English and Hinglish
+  892 questions · 16 sections · 20 companies · answers in simple English and Hinglish
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/version-1.7.0-22C55E" alt="Version 1.7.0" />
   <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter&logoColor=white" alt="Flutter 3.50.2" />
   <img src="https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white" alt="Android" />
-  <img src="https://img.shields.io/badge/questions-882-22C55E" alt="882 questions" />
+  <img src="https://img.shields.io/badge/questions-892-22C55E" alt="892 questions" />
   <img src="https://img.shields.io/badge/sections-16-E8E8EC" alt="16 sections" />
   <img src="https://img.shields.io/badge/companies-20-E8E8EC" alt="20 companies" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="Apache 2.0 license" /></a>
@@ -72,7 +72,7 @@ All screenshots are real captures of the app — no mockups.
 
 ### Practice
 
-- **882 questions across 16 sections** with search, difficulty filters (Easy / Medium / Hard), bookmarks, mark-done and a revise list.
+- **892 questions across 16 sections** with search, difficulty filters (Easy / Medium / Hard), bookmarks, mark-done and a revise list.
 - **Quick mock** — 5 questions with a timer, model-answer reveal and honest keyword scoring in English or Hinglish.
 - **Full timed mock** — 10 questions, 90 seconds each, self-rating and a saved scorecard.
 - **Voice mock** — speak your answer and get feedback on speed, filler words and missing key points. Speech recognition may need internet; the app says so before you start.
@@ -115,8 +115,8 @@ All screenshots are real captures of the app — no mockups.
 | Aptitude & Puzzles | 8 |
 | Behavioral & Situational | 53 |
 | Questions for the Interviewer | 11 |
-| AI & Machine Learning | 140 |
-| **Total** | **882** |
+| AI & Machine Learning | 150 |
+| **Total** | **892** |
 
 Sample answers are frameworks, not scripts — adapt them to your own truthful experience before using them in an interview.
 

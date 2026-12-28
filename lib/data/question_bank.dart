@@ -11661,6 +11661,96 @@ Two-phase commit har participant ko prepare aur lock karne ko kehta hai, phir co
 Example: Checkout stock reserve karta hai, payment charge karta hai, phir order confirm karta hai. Confirmation fail ho to saga services me locks pakadne ke bajaye refund karke stock release karta hai.
 
 Interview me bolo: "Two-phase commit consistency ke liye lock karta hai; sagas scale par availability ke liye compensating actions use karte hain."
+15¦easy¦In tool calling, who actually calls the tool?¦The model does not run the tool. It only returns a request: tool name plus arguments. Your app or agent runtime checks that request, runs the real function or API, and sends the result back to the model. Then the model writes the final answer.
+
+Example: The model asks for get_weather(city: "Delhi"). Your code calls the weather API and returns 32 degrees.
+
+Interview line: "The model decides, the runtime executes."¦Model tool run nahi karta. Wo sirf request bhejta hai: tool ka naam aur arguments. Tumhari app ya agent runtime us request ko check karke asli function ya API chalata hai, aur result model ko wapas bhejta hai. Fir model final jawab likhta hai.
+
+Example: Model bolta hai get_weather(city: "Delhi"). Tumhara code weather API call karke 32 degrees wapas deta hai.
+
+Interview me bolo: "Model decide karta hai, runtime execute karta hai."
+15¦easy¦What problem does MCP solve?¦Without MCP, every AI app needs a custom connector for every tool. Five apps and five tools means 25 connectors. MCP is one standard plug: each app builds one MCP client, each tool builds one MCP server, and any app can discover and use any tool.
+
+Example: One GitHub MCP server works in a chat app, an IDE, and a coding agent.
+
+Interview line: "MCP turns apps-times-tools into apps-plus-tools."¦MCP ke bina har AI app ko har tool ke liye custom connector banana padta hai. Paanch apps aur paanch tools matlab 25 connectors. MCP ek standard plug hai: har app ek MCP client banata hai, har tool ek MCP server, aur koi bhi app kisi bhi tool ko discover karke use kar sakta hai.
+
+Example: Ek GitHub MCP server chat app, IDE aur coding agent, teeno me chalta hai.
+
+Interview me bolo: "MCP apps-guna-tools ko apps-plus-tools bana deta hai."
+15¦easy¦What is the difference between an agent and a workflow?¦In a workflow, your code decides the steps in advance: step 1, then step 2, then step 3. In an agent, the model decides the next step at runtime, sees the result, and decides again in a loop.
+
+Example: "Send email, then update sheet" is a workflow. "Fix this bug" is an agent task, because the steps depend on what it finds.
+
+Interview line: "Workflow is a fixed path. An agent chooses its path."¦Workflow me steps tumhara code pehle se decide karta hai: step 1, fir step 2, fir step 3. Agent me model runtime par next step decide karta hai, result dekhta hai, aur loop me fir decide karta hai.
+
+Example: "Email bhejo, fir sheet update karo" workflow hai. "Ye bug fix karo" agent task hai, kyunki steps is par depend karte hain ki use kya milta hai.
+
+Interview me bolo: "Workflow fixed path hai. Agent apna path khud chunta hai."
+15¦medium¦The model returned broken JSON. What do you do?¦Never crash and never trust it blindly. First, validate against your schema. If it fails, retry once or twice, sending the exact parse error back so the model can fix it. Better: use structured outputs or tool calling so the API enforces the format. If it still fails, use a safe fallback and log the bad output.
+
+Example: Missing closing brace: retry with "invalid JSON at line 3", not a silent repair of important data.
+
+Interview line: "Validate, retry with the error, then fall back safely."¦Na crash karo, na andha bharosa karo. Pehle apne schema se validate karo. Fail ho to ek-do baar retry karo, exact parse error wapas bhej ke taaki model use theek kare. Behtar hai structured outputs ya tool calling use karo, jahan API format enforce karta hai. Fir bhi fail ho to safe fallback lo aur bad output log karo.
+
+Example: Closing brace missing hai to "invalid JSON at line 3" bolke retry karo, important data chupke se repair mat karo.
+
+Interview me bolo: "Validate karo, error ke saath retry karo, fir safe fallback lo."
+15¦medium¦Where do an agent's short-term and long-term memory live?¦Short-term memory is the current session: recent messages, goal, plan, and tool results. It lives in the model's context window and your app's session state. Long-term memory lives outside the model, in a database, vector store, or files. The model itself is stateless, so your app saves facts there and loads the relevant ones into context when needed.
+
+Example: "User prefers Hindi" is saved in a database and loaded next session.
+
+Interview line: "Short-term is context. Long-term is storage the app reloads."¦Short-term memory current session hai: recent messages, goal, plan aur tool results. Ye model ke context window aur tumhari app ke session state me rehti hai. Long-term memory model ke bahar rehti hai, database, vector store ya files me. Model khud stateless hai, isliye tumhari app facts wahan save karti hai aur zarurat par relevant wale context me load karti hai.
+
+Example: "User ko Hindi pasand hai" database me save hota hai aur next session me load hota hai.
+
+Interview me bolo: "Short-term context hai. Long-term storage hai jo app reload karta hai."
+15¦medium¦When should you use multi-agent, and when is a single agent enough?¦Start with a single agent. It is simpler, cheaper, and easier to debug. Use multi-agent only when work can run in parallel, needs separate specialist roles or tools, or one agent's context would get too full. Every extra agent adds cost, latency, and coordination failures.
+
+Example: One agent for a support bot. Researcher, coder, and reviewer agents for a large coding task.
+
+Interview line: "Single by default. Multi only when parallelism or specialisation pays."¦Single agent se shuru karo. Wo simple, sasta aur debug karne me asaan hai. Multi-agent tabhi use karo jab kaam parallel chal sakta ho, alag specialist roles ya tools chahiye hon, ya ek agent ka context bahut bhar jaye. Har extra agent cost, latency aur coordination failures badhata hai.
+
+Example: Support bot ke liye ek agent. Bade coding task ke liye researcher, coder aur reviewer agents.
+
+Interview me bolo: "Default single. Multi tabhi jab parallelism ya specialisation fayda de."
+15¦medium¦An agent deleted production data by mistake. Whose fault is it?¦The humans who built and deployed the system. A model has no responsibility, salary, or fear of consequences. The real faults are design faults: the agent had delete permission, no human approval for destructive actions, no backup, and no audit log. Fix those: least-privilege access, approval before delete, soft deletes, and tested backups.
+
+Example: An agent should never hold a production database key that can drop tables.
+
+Interview line: "Blame the permissions and guardrails, not the model."¦Un humans ki jinhone system banaya aur deploy kiya. Model ki koi responsibility nahi hoti, na salary, na consequences ka darr. Asli galti design ki hai: agent ke paas delete permission thi, destructive action par human approval nahi tha, backup nahi tha, audit log nahi tha. Inhe fix karo: least-privilege access, delete se pehle approval, soft deletes aur tested backups.
+
+Example: Agent ke paas kabhi production database ki aisi key nahi honi chahiye jo tables drop kar sake.
+
+Interview me bolo: "Permissions aur guardrails ko blame karo, model ko nahi."
+15¦medium¦A long-running agent forgot yesterday's work in a new session. What is the fix?¦Do not depend on chat history. Save the work state outside the model: goal, plan, decisions, files changed, and next step, in a database or state file. At the start of every session, load that state and a short summary into context. Checkpoint after every important step, so a crash or new session resumes instead of restarting.
+
+Example: A coding agent saves "bug fixed, tests pending" and reloads it tomorrow.
+
+Interview line: "Memory must be persisted state, not old chat."¦Chat history par depend mat karo. Work state model ke bahar save karo: goal, plan, decisions, badli hui files aur next step, database ya state file me. Har session ki shuruaat me wo state aur ek short summary context me load karo. Har important step ke baad checkpoint lo, taaki crash ya nayi session restart nahi, resume kare.
+
+Example: Coding agent "bug fixed, tests pending" save karta hai aur kal use reload kar leta hai.
+
+Interview me bolo: "Memory persisted state honi chahiye, purani chat nahi."
+15¦medium¦The agent takes a different path on every run. How do you evaluate it?¦Do not compare the exact path. Evaluate the outcome and the rules: did it finish the task, use valid tools, avoid forbidden actions, and stay within cost and time limits? Run each test task many times and measure success rate, because one run proves nothing. Also score the trajectory for wasted or risky steps.
+
+Example: Ten runs of "fix this bug": eight pass tests, zero delete files, average cost is acceptable.
+
+Interview line: "Judge results and constraints over many runs, not one path."¦Exact path compare mat karo. Outcome aur rules evaluate karo: kya task complete hua, valid tools use hue, forbidden actions bache, aur cost aur time limit ke andar raha? Har test task ko kai baar chalao aur success rate measure karo, kyunki ek run kuch prove nahi karta. Trajectory ko wasted ya risky steps ke liye bhi score karo.
+
+Example: "Ye bug fix karo" ke dus runs: aath tests pass, zero file delete, average cost acceptable.
+
+Interview me bolo: "Kai runs par results aur constraints judge karo, ek path nahi."
+15¦medium¦The agent has 50 tools and may pick the wrong one. What do you do?¦Do not show all 50 tools for every task. Give only the relevant few, group tools by job, and write clear names and descriptions with examples of when not to use each tool. Validate arguments before running, ask human approval for risky tools, and measure tool-selection accuracy in evals.
+
+Example: A billing question sees refund and invoice tools, not delete-user or deploy tools.
+
+Interview line: "Fewer, clearer tools beat a bigger toolbox."¦Har task ke liye saare 50 tools mat dikhao. Sirf relevant kuch do, tools ko kaam ke hisaab se group karo, aur clear naam aur descriptions likho, is example ke saath ki tool kab use nahi karna hai. Chalane se pehle arguments validate karo, risky tools par human approval lo, aur evals me tool-selection accuracy measure karo.
+
+Example: Billing question ko refund aur invoice tools dikhen, delete-user ya deploy tools nahi.
+
+Interview me bolo: "Kam aur clear tools, bade toolbox se behtar hain."
 ''';
 
 List<PlacementQuestion> _decodeRows() {

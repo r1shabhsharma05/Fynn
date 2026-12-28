@@ -12,7 +12,7 @@
 ///
 /// A pack is a cumulative snapshot: a newer pack replaces the cached
 /// one. Ids must be new (e.g. "p1_1") and never collide with the
-/// built-in bank ids q1..q882.
+/// built-in bank ids q1..q892.
 
 import 'dart:convert';
 import 'dart:io';
@@ -34,7 +34,7 @@ class PackData {
 
 const _difficulties = {'easy', 'medium', 'hard'};
 
-/// Built-in bank ids look like q1..q882; a pack may never reuse that
+/// Built-in bank ids look like q1..q892; a pack may never reuse that
 /// shape, even for numbers the bank has not reached yet.
 final _bankIdPattern = RegExp(r'^q\d+$');
 final _idPattern = RegExp(r'^[A-Za-z0-9_-]+$');

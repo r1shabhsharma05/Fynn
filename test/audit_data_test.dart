@@ -7,12 +7,12 @@ import 'package:fynn_placement_prep/state/gamification.dart';
 import 'package:fynn_placement_prep/state/practice_store.dart';
 
 void main() {
-  test('bank counts match advertised 882/16/20', () {
-    expect(placementQuestions.length, 882);
+  test('bank counts match advertised 892/16/20', () {
+    expect(placementQuestions.length, 892);
     expect(placementSections.length, 16);
     expect(companyPreps.length, 20);
     final ids = placementQuestions.map((q) => q.id).toSet();
-    expect(ids.length, 882, reason: 'duplicate question ids');
+    expect(ids.length, 892, reason: 'duplicate question ids');
     // section field stores the section index as a string ('0'..'15')
     for (var i = 0; i < placementSections.length; i++) {
       expect(placementQuestions.where((q) => q.section == '$i').length,

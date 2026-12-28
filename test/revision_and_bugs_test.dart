@@ -168,8 +168,8 @@ void main() {
   });
 
   group('question bank parse', () {
-    test('882 questions, multi-paragraph answers keep newlines', () {
-      expect(placementQuestions.length, 882);
+    test('892 questions, multi-paragraph answers keep newlines', () {
+      expect(placementQuestions.length, 892);
       expect(
         placementQuestions.any((q) => q.answerEnglish.contains('\n')),
         isTrue,

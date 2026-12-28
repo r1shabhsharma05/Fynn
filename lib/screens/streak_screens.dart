@@ -661,10 +661,10 @@ class _StreakCelebrationScreenState extends State<StreakCelebrationScreen> {
 
 /// Next question-count milestone for the quest goal (25, 50, 100, ...).
 int questGoalFor(int done) {
-  for (final goal in const [25, 50, 100, 200, 400, 600, 882]) {
+  for (final goal in const [25, 50, 100, 200, 400, 600, 892]) {
     if (done < goal) return goal;
   }
-  return 882;
+  return 892;
 }
 
 /// Left reference screen, honest local version: quests from real

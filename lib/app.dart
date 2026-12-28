@@ -919,7 +919,7 @@ class _SettingsScreen extends StatelessWidget {
                   child: Column(children: [
                     _aboutRow(Icons.share_outlined, 'Share Fynn', () {
                       Share.share(
-                          'Preparing for placement interviews? Try Fynn — 882 interview questions with simple English + Hinglish answers, works offline. Download: https://fynn.r1shabh.me');
+                          'Preparing for placement interviews? Try Fynn — 892 interview questions with simple English + Hinglish answers, works offline. Download: https://fynn.r1shabh.me');
                     }),
                     _divider(),
                     _aboutRow(Icons.flag_outlined, 'Report a question', () {
