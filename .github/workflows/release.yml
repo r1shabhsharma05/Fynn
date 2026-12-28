@@ -62,7 +62,7 @@ jobs:
           --dart-define=FIREBASE_STORAGE_BUCKET="$FIREBASE_STORAGE_BUCKET"
           --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
       - name: Upload release APK (arm64)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fynn-release-apk
           path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
