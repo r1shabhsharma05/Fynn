@@ -35,7 +35,33 @@ jobs:
           cache: true
       - name: Generate Android platform files
         run: flutter create --platforms=android .
+      # Fail closed: a release APK must be signed with the stable
+      # release keystore from secrets, never the ephemeral CI debug
+      # key (updates would fail and Google sign-in SHA-1 would
+      # change every release). See docs/RELEASE_SIGNING.md.
+      - name: Require release signing secrets
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          missing=""
+          for name in RELEASE_KEYSTORE_BASE64 RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing release signing secrets:$missing — see docs/RELEASE_SIGNING.md"
+            exit 1
+          fi
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/fynn-release.jks"
+          chmod 600 "$RUNNER_TEMP/fynn-release.jks"
       - name: Apply Android patches
+        env:
+          FYNN_RELEASE_KEYSTORE: ${{ runner.temp }}/fynn-release.jks
+          FYNN_RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          FYNN_RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          FYNN_RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: python3 tool/ci/prepare_android.py
       - name: Resolve dependencies
         run: flutter pub get
@@ -47,6 +73,10 @@ jobs:
         run: flutter test --no-pub $(ls test/*_test.dart | grep -v '/golden_')
       - name: Build release APK (split per ABI)
         env:
+          FYNN_RELEASE_KEYSTORE: ${{ runner.temp }}/fynn-release.jks
+          FYNN_RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          FYNN_RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          FYNN_RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
           FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
           FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}

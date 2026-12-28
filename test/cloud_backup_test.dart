@@ -101,6 +101,61 @@ void main() {
     });
   });
 
+  group('account isolation (issue 47)', () {
+    test('isForeignData: only a different non-empty owner is foreign', () {
+      expect(CloudBackup.isForeignData('uid-a', 'uid-b'), isTrue);
+      expect(CloudBackup.isForeignData('uid-a', 'uid-a'), isFalse);
+      expect(CloudBackup.isForeignData(null, 'uid-a'), isFalse);
+      expect(CloudBackup.isForeignData('', 'uid-a'), isFalse);
+    });
+
+    test('account switch clears previous user data before any upload',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        CloudBackup.ownerUidKey: 'uid-a',
+        'fynn_username_v1': 'user_a',
+        UserProfile.photoKey: 'photo-a',
+        'fynn_done_v1': ['q1', 'q2'],
+        'fynn_activity_v1': ['2026-12-27'],
+        'fynn_remind_label_q1': 'Revise',
+        DataGuard.backupKey: '{"data":{"fynn_username_v1":"user_a"}}',
+        'fynn_pack_questions_v1': 'pack-content-stays',
+      });
+      final cleared = await CloudBackup.isolateLocalDataForAccount('uid-b');
+      expect(cleared, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(CloudBackup.ownerUidKey), 'uid-b');
+      // Nothing of user A remains for B to see or upload.
+      expect(prefs.getString('fynn_username_v1'), isNull);
+      expect(prefs.getString(UserProfile.photoKey), isNull);
+      expect(prefs.getStringList('fynn_done_v1'), isNull);
+      expect(prefs.getStringList('fynn_activity_v1'), isNull);
+      expect(prefs.getString('fynn_remind_label_q1'), isNull);
+      expect(prefs.getString(DataGuard.backupKey), isNull);
+      expect(UserProfile.username.value, isNull);
+      expect(PracticeStore.instance.done, isEmpty);
+      // Downloaded question-pack content is not user data.
+      expect(prefs.getString('fynn_pack_questions_v1'),
+          'pack-content-stays');
+    });
+
+    test('same account and first sign-in keep local data', () async {
+      SharedPreferences.setMockInitialValues({
+        'fynn_username_v1': 'offline_user',
+        'fynn_done_v1': ['q1'],
+      });
+      // First sign-in adopts offline data and tags the owner.
+      expect(await CloudBackup.isolateLocalDataForAccount('uid-a'), isFalse);
+      var prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(CloudBackup.ownerUidKey), 'uid-a');
+      expect(prefs.getString('fynn_username_v1'), 'offline_user');
+      // Same account signing back in keeps everything.
+      expect(await CloudBackup.isolateLocalDataForAccount('uid-a'), isFalse);
+      prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList('fynn_done_v1'), ['q1']);
+    });
+  });
+
   group('goldens', () {
     setUpAll(() async {
       final roboto = FontLoader('Roboto')

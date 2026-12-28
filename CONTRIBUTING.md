@@ -195,6 +195,12 @@ pull request, and append new questions without reordering existing ones.
   the maintainer explicitly starts the release workflow. Do not add
   auto-publish steps to CI, and do not bump the app version in a pull
   request unless the maintainer asks.
+- **Release signing is fail-closed.** The release workflow refuses to
+  build without the maintainer's signing secrets, so a debug-signed
+  APK can never ship. Maintainer setup: `docs/RELEASE_SIGNING.md`.
+- **Account isolation.** Local user data is tagged with the signed-in
+  account's UID; signing in with a different account clears the
+  previous account's local data before any cloud merge or upload.
 
 ## Reporting bugs
 

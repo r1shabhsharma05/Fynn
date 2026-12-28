@@ -32,6 +32,19 @@ class CloudBackup {
 
   static const schemaVersion = 1;
 
+  /// UID that owns the local user data on this phone. Set on first
+  /// sign-in; never backed up. If a different account signs in, the
+  /// previous account's local data is cleared before any merge or
+  /// upload, so one user's profile/progress can never land in
+  /// another user's cloud backup.
+  static const ownerUidKey = 'fynn_cloud_owner_uid_v1';
+
+  /// True when local data belongs to a different account than [uid].
+  /// No owner yet (offline-only use) is not foreign: the first
+  /// sign-in adopts the existing local data, as before.
+  static bool isForeignData(String? ownerUid, String uid) =>
+      ownerUid != null && ownerUid.isNotEmpty && ownerUid != uid;
+
   /// Web client ID (OAuth) from Firebase console -> Authentication ->
   /// Google -> Web SDK configuration. Passed at build time; empty
   /// until Rishabh registers the Android app. See docs/FIREBASE_SETUP.md.
@@ -152,8 +165,14 @@ class CloudBackup {
         return 'Google sign-in did not return a token. Try again.';
       }
       final credential = GoogleAuthProvider.credential(idToken: idToken);
-      await FirebaseAuth.instance.signInWithCredential(credential);
+      final result =
+          await FirebaseAuth.instance.signInWithCredential(credential);
       refreshStatus();
+      // Account isolation first: if this phone's local data belongs
+      // to a previous account, clear it before claiming a username,
+      // merging cloud data or uploading anything under the new UID.
+      final uid = result.user?.uid;
+      if (uid != null) await isolateLocalDataForAccount(uid);
       // First sign-in: claim the existing local username (if free),
       // then merge cloud <-> local so nothing is lost either way.
       final localName = UserProfile.username.value;
@@ -171,7 +190,37 @@ class CloudBackup {
     }
   }
 
+  /// Make local data safe for [uid] before any merge/upload.
+  /// Same account or first sign-in: data stays, owner tag is set.
+  /// Different account: every user-data key and the DataGuard
+  /// snapshot (which would resurrect it) are cleared, in-memory
+  /// stores reload empty, and the new account starts clean — its
+  /// own cloud backup then restores on top. Returns true when
+  /// previous-account data was cleared.
+  static Future<bool> isolateLocalDataForAccount(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    final owner = prefs.getString(ownerUidKey);
+    if (!isForeignData(owner, uid)) {
+      await prefs.setString(ownerUidKey, uid);
+      return false;
+    }
+    for (final key in prefs.getKeys().toList()) {
+      if (isBackupKey(key) || key == DataGuard.backupKey) {
+        await prefs.remove(key);
+      }
+    }
+    await prefs.setString(ownerUidKey, uid);
+    await UserProfile.load();
+    await PracticeStore.instance.load();
+    await Gamification.refreshXp();
+    return true;
+  }
+
   static Future<void> signOut() async {
+    _debounce?.cancel();
+    // Local data and its owner tag stay: the same account signing
+    // back in keeps everything, a different account triggers the
+    // isolation clear in signInWithGoogle before any upload.
     try {
       if (_googleReady) await GoogleSignIn.instance.signOut();
     } catch (_) {}
@@ -251,6 +300,11 @@ class CloudBackup {
   static Future<bool> backupNow() async {
     final user = currentUser;
     if (user == null) return false;
+    // Never upload another account's local data under this UID,
+    // even if a debounced backup fires after an account switch.
+    final prefs = await SharedPreferences.getInstance();
+    if (isForeignData(prefs.getString(ownerUidKey), user.uid)) return false;
+    await prefs.setString(ownerUidKey, user.uid);
     try {
       final payload = buildPayload(await _readLocalPrefs());
       await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
@@ -274,6 +328,12 @@ class CloudBackup {
   static Future<bool> restoreAndMerge() async {
     final user = currentUser;
     if (user == null) return false;
+    // Merging into another account's local data would mix the two
+    // users; sign-in isolation must run first.
+    final ownerPrefs = await SharedPreferences.getInstance();
+    if (isForeignData(ownerPrefs.getString(ownerUidKey), user.uid)) {
+      return false;
+    }
     try {
       final doc = await FirebaseFirestore.instance
           .collection('users')

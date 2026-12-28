@@ -10,10 +10,15 @@ release builds and local builds all share one definition:
 - legacy JNI packaging so the APK fits the landing host file-size limit
 - app label "Fynn" and package name com.rishabhsharma.fynn
 - voice mock + notification permissions and receivers in the manifest
+- release signing from env (FYNN_RELEASE_KEYSTORE + passwords) when
+  present; without it the template debug signing stays, which is
+  fine for CI debug builds but must never ship as a release — the
+  release workflow fails closed when the secrets are missing
 
 Run from the repository root after `flutter create --platforms=android .`.
 Fails loudly if the Flutter template changes shape.
 """
+import os
 import pathlib
 import shutil
 import sys
@@ -41,12 +46,58 @@ def patch_gradle() -> None:
     old, new = "com.example.fynn_placement_prep", "com.rishabhsharma.fynn"
     assert old in s, "package id not found in build.gradle.kts"
     s = s.replace(old, new)
+    s = patch_release_signing(s)
     assert "useLegacyPackaging = true" in s, "packaging block not added"
     assert "compileSdk = 37" in s, "compileSdk line not found"
     assert "isCoreLibraryDesugaringEnabled = true" in s, "compileOptions block not found"
     s += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")\n}\n'
     p.write_text(s)
     print("patched android/app/build.gradle.kts")
+
+
+SIGNING_ENV = (
+    "FYNN_RELEASE_KEYSTORE",
+    "FYNN_RELEASE_STORE_PASSWORD",
+    "FYNN_RELEASE_KEY_ALIAS",
+    "FYNN_RELEASE_KEY_PASSWORD",
+)
+
+
+def patch_release_signing(s: str) -> str:
+    """Point the release build type at a real keystore from env.
+
+    No env = template debug signing (CI debug builds only). Partial
+    env is a hard failure: a half-configured release must never
+    silently fall back to the ephemeral debug key.
+    """
+    values = {name: os.environ.get(name, "") for name in SIGNING_ENV}
+    if not any(values.values()):
+        print("no release signing env; keeping template debug signing")
+        return s
+    missing = [name for name, value in values.items() if not value]
+    assert not missing, f"release signing env incomplete, missing: {missing}"
+    assert pathlib.Path(values["FYNN_RELEASE_KEYSTORE"]).is_file(), (
+        "FYNN_RELEASE_KEYSTORE does not point at a file"
+    )
+    debug_line = 'signingConfig = signingConfigs.getByName("debug")'
+    assert debug_line in s, "template release signing line not found"
+    signing_block = (
+        "    signingConfigs {\n"
+        '        create("release") {\n'
+        '            storeFile = file(System.getenv("FYNN_RELEASE_KEYSTORE"))\n'
+        '            storePassword = System.getenv("FYNN_RELEASE_STORE_PASSWORD")\n'
+        '            keyAlias = System.getenv("FYNN_RELEASE_KEY_ALIAS")\n'
+        '            keyPassword = System.getenv("FYNN_RELEASE_KEY_PASSWORD")\n'
+        "        }\n"
+        "    }\n"
+    )
+    s = s.replace("    buildTypes {", signing_block + "    buildTypes {", 1)
+    s = s.replace(
+        debug_line, 'signingConfig = signingConfigs.getByName("release")'
+    )
+    assert 'getByName("release")' in s, "release signing not applied"
+    print("release signing configured from env keystore")
+    return s
 
 
 def patch_main_activity() -> None:
