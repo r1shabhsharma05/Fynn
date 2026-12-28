@@ -11662,75 +11662,59 @@ Example: Checkout stock reserve karta hai, payment charge karta hai, phir order 
 
 Interview me bolo: "Two-phase commit consistency ke liye lock karta hai; sagas scale par availability ke liye compensating actions use karte hain."
 15¦easy¦In tool calling, who actually calls the tool?¦Runtime.
-The model only returns a request: tool name plus arguments.
-Your app or agent runtime checks it and runs the real function or API.
-The result goes back to the model, which writes the final answer.¦Runtime.
-Model sirf request bhejta hai: tool ka naam aur arguments.
-Tumhari app ya agent runtime use check karke asli function ya API chalata hai.
-Result model ko wapas jata hai, aur wo final jawab likhta hai.
-15¦easy¦What problem does MCP solve?¦Standard.
-Without MCP, every AI app needs a custom connector for every tool.
-MCP is one standard plug: one client per app, one server per tool.
-Any app can then discover and use any tool, so work becomes apps plus tools.¦Standard.
-MCP ke bina har AI app ko har tool ke liye custom connector banana padta hai.
-MCP ek standard plug hai: har app ka ek client, har tool ka ek server.
-Fir koi bhi app kisi bhi tool ko discover karke use kar sakta hai.
+The model decides the tool name and arguments and sends a request.
+The runtime executes the actual tool and returns the result to the model.
+The model decides, the runtime executes.¦Runtime.
+Model tool ka naam aur arguments decide karke request bhejta hai.
+Runtime actual tool execute karta hai aur result model ko return karta hai.
+Model decide karta hai, runtime execute karta hai.
+15¦easy¦What problem does MCP solve?¦Standardization.
+MCP provides a common communication standard between different AI applications and tools.
+Because of this, there is no need to build a separate connector for every app.¦Standardization.
+MCP different AI applications aur tools ke beech common communication standard provide karta hai.
+Isse har app ke liye separate connector banane ki zarurat nahi hoti.
 15¦easy¦What is the difference between an agent and a workflow?¦Autonomy.
-In a workflow, your code fixes the steps in advance.
-In an agent, the model chooses each next step at runtime.
-Workflow is predictable; an agent is flexible but riskier.¦Autonomy.
-Workflow me steps tumhara code pehle se fix karta hai.
-Agent me model har next step runtime par khud chunta hai.
-Workflow predictable hai; agent flexible hai par risky bhi.
-15¦medium¦The model returned broken JSON. What do you do?¦Validate.
-Never crash and never trust broken JSON blindly.
-Validate against the schema, then retry with the exact error.
-Prefer structured outputs, and keep a safe fallback if it still fails.¦Validate.
-Broken JSON par na crash karo, na andha bharosa karo.
-Schema se validate karo, fir exact error bhej ke retry karo.
-Structured outputs best hain, aur safe fallback hamesha rakho.
-15¦medium¦Where do an agent's short-term and long-term memory live?¦Split.
-Short-term memory is the context window and session state.
-Long-term memory lives outside the model, in a database or files.
-The app saves facts there and loads the relevant ones when needed.¦Split.
-Short-term memory context window aur session state hai.
-Long-term memory model ke bahar database ya files me rehti hai.
-App facts wahan save karta hai aur zarurat par relevant wale load karta hai.
-15¦medium¦When should you use multi-agent, and when is a single agent enough?¦Single.
-Start with one agent: simpler, cheaper, easier to debug.
-Go multi-agent only for parallel work or specialist roles.
-Extra agents add cost, latency, and coordination failures.¦Single.
-Ek agent se shuru karo: simple, sasta, debug asaan.
-Multi-agent tabhi jab kaam parallel ho ya specialist roles chahiye hon.
-Extra agents cost, latency aur coordination failures badhate hain.
-15¦medium¦An agent deleted production data by mistake. Whose fault is it?¦Humans.
-The model has no responsibility; its builders and deployers do.
-The real faults are delete permission, no approval, and no backup.
-Fix them with least privilege, approval gates, and tested backups.¦Humans.
-Model ki koi responsibility nahi; uske builders aur deployers ki hai.
-Asli galti delete permission, approval na hona aur backup na hona hai.
-Least privilege, approval gates aur tested backups se fix karo.
-15¦medium¦A long-running agent forgot yesterday's work in a new session. What is the fix?¦Persist.
-Chat history is not memory; a new session loses it.
-Save goal, plan, decisions, and next step outside the model.
-Load that state every session and checkpoint after each step.¦Persist.
-Chat history memory nahi hai; nayi session me wo kho jati hai.
-Goal, plan, decisions aur next step model ke bahar save karo.
-Har session me wo state load karo aur har step par checkpoint lo.
-15¦medium¦The agent takes a different path on every run. How do you evaluate it?¦Outcomes.
-The path will differ, so do not compare exact steps.
-Judge task success, valid tools, safety, cost, and time.
-Run many trials and measure the success rate.¦Outcomes.
-Path alag hoga, isliye exact steps compare mat karo.
-Task success, valid tools, safety, cost aur time judge karo.
-Kai trials chalao aur success rate measure karo.
-15¦medium¦The agent has 50 tools and may pick the wrong one. What do you do?¦Fewer.
-Do not show all 50 tools for every task.
-Give only the relevant few, with clear names and descriptions.
-Validate arguments and take approval for risky tools.¦Fewer.
-Har task ke liye saare 50 tools mat dikhao.
-Sirf relevant kuch do, clear naam aur descriptions ke saath.
-Arguments validate karo aur risky tools par approval lo.
+A workflow's steps are fixed in advance.
+An agent sees the result and decides at runtime what the next step should be.¦Autonomy.
+Workflow ke steps pehle se fixed hote hain.
+Agent result dekhkar runtime par khud decide karta hai ki next step kya hona chahiye.
+15¦medium¦The model returned broken JSON. What do you do?¦Validation.
+JSON should be validated against a schema.
+If there is an error, make the model retry.
+If it still fails, use a safe fallback.¦Validation.
+JSON ko schema se validate karna chahiye.
+Error milne par model ko retry karwao.
+Agar phir bhi fail ho, toh safe fallback use karo.
+15¦medium¦Where do an agent's short-term and long-term memory live?¦External Storage.
+Short-term memory stays in the context window and session state.
+Long-term memory is saved in a database, vector store, or files, which the application loads again.¦External Storage.
+Short-term memory context window aur session state mein rehti hai.
+Long-term memory database, vector store ya files mein save hoti hai, jise application dobara load karti hai.
+15¦medium¦When should you use multi-agent, and when is a single agent enough?¦Simplicity.
+By default, a single agent is best because cost and debugging are lower.
+Use multi-agent when parallel tasks or specialist agents are needed.¦Simplicity.
+Default mein single agent best hai kyunki cost aur debugging kam hoti hai.
+Multi-agent tab use karo jab parallel tasks ya specialist agents ki zarurat ho.
+15¦medium¦An agent deleted production data by mistake. Whose fault is it?¦Human Oversight.
+The humans who designed the system are responsible.
+Delete permission, no approval system, and no backup are major design failures.¦Human Oversight.
+System design karne wale humans responsible hain.
+Delete permission, approval system aur backup na hona major design failures hain.
+15¦medium¦A long-running agent forgot yesterday's work in a new session. What is the fix?¦Checkpointing.
+Save the agent's goal, plan, decisions, and next step in external storage.
+Load the state in every session and checkpoint after every important step.¦Checkpointing.
+Agent ka goal, plan, decisions aur next step external storage mein save karo.
+Har session mein state load aur har important step par checkpoint lo.
+15¦medium¦The agent takes a different path on every run. How do you evaluate it?¦Outcome.
+Comparing the exact path of every run is not necessary.
+Evaluate task completion, valid actions, safety, cost, and execution time.¦Outcome.
+Har run ka exact path compare karna zaroori nahi hai.
+Task completion, valid actions, safety, cost aur execution time evaluate karo.
+15¦medium¦The agent has 50 tools and may pick the wrong one. What do you do?¦Filtering.
+Do not expose all tools in every task.
+Select the relevant tools, give clear descriptions, and keep human approval for risky actions.¦Filtering.
+Har task mein saare tools expose mat karo.
+Relevant tools select karo, clear descriptions do aur risky actions ke liye human approval rakho.
 ''';
 
 List<PlacementQuestion> _decodeRows() {
