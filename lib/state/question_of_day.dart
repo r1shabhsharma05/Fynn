@@ -31,7 +31,10 @@ String notificationBody(PlacementQuestion q) {
 /// one-shots, each carrying that day's own question. A single repeating
 /// notification would repeat one stale body daily. Re-armed on launch and
 /// on resume, so the window keeps rolling. Best-effort: never throws.
-Future<void> scheduleQuestionOfDayNotifications() async {
+Future<void> scheduleQuestionOfDayNotifications() =>
+    queueNotificationUpdate(_scheduleQuestionOfDayNotifications);
+
+Future<void> _scheduleQuestionOfDayNotifications() async {
   try {
     // Settings toggle OFF means no notifications at all.
     if (!await notificationsEnabled()) return;

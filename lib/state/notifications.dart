@@ -8,6 +8,7 @@ import 'notification_router.dart';
 import 'practice_store.dart';
 import 'question_of_day.dart';
 import 'study_plan.dart';
+import 'user_data.dart' show DataGuard;
 
 /// Local notification system. English copy, hard anti-spam rules:
 /// max 2 notifications per calendar day total (Question of the Day
@@ -43,13 +44,26 @@ Future<bool> notificationsEnabled() async {
   return prefs.getBool(_enabledKey) ?? true;
 }
 
+// The plugin schedules one alert at a time. A cancellation must run after
+// any batch already in flight, including those started by a backup import.
+Future<void> _notificationQueue = Future.value();
+
+Future<void> queueNotificationUpdate(Future<void> Function() update) {
+  final next = _notificationQueue.then((_) => update());
+  // Return the error to this caller without preventing later cancellations.
+  _notificationQueue = next.catchError((Object _) {});
+  return next;
+}
+
 Future<void> setNotificationsEnabled(bool enabled) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.setBool(_enabledKey, enabled);
   if (!enabled) {
-    await cancelEngagementNotifications();
-    await cancelQuestionOfDayNotifications();
-    await cancelQuestionReminders();
+    await queueNotificationUpdate(() async {
+      await cancelEngagementNotifications();
+      await cancelQuestionOfDayNotifications();
+      await cancelQuestionReminders();
+    });
   }
 }
 
@@ -61,6 +75,10 @@ class PlannedNotification {
   final String title;
   final String body;
   final String payload;
+
+  tz.TZDateTime scheduledDate(tz.Location location) =>
+      tz.TZDateTime(
+          location, when.year, when.month, when.day, when.hour, when.minute);
 }
 
 // Rotating funny lines. Respectful, never harsh guilt-tripping.
@@ -195,7 +213,10 @@ Future<void> cancelEngagementNotifications() async {
 
 /// Re-arm engagement notifications from current state. Call on every
 /// app open. Best-effort: never throws.
-Future<void> scheduleEngagementNotifications() async {
+Future<void> scheduleEngagementNotifications() =>
+    queueNotificationUpdate(_scheduleEngagementNotifications);
+
+Future<void> _scheduleEngagementNotifications() async {
   try {
     if (!await notificationsEnabled()) return;
     final store = PracticeStore.instance;
@@ -236,8 +257,7 @@ Future<void> scheduleEngagementNotifications() async {
         id: n.id,
         title: n.title,
         body: n.body,
-        scheduledDate:
-            tz.TZDateTime(tz.local, n.when.year, n.when.month, n.when.day, n.when.hour),
+        scheduledDate: n.scheduledDate(tz.local),
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'fynn_reminders',
@@ -359,8 +379,9 @@ Future<void> cancelQuestionReminders() async {
     final ids = prefs.getStringList(_remindIdsKey) ?? [];
     if (ids.isEmpty) return;
     final plugin = await _plugin();
-    for (final id in ids) {
-      await plugin.cancel(id: int.parse(id));
+    for (final raw in ids) {
+      final id = DataGuard.reminderId(raw);
+      if (id != null) await plugin.cancel(id: id);
     }
     await prefs.remove(_remindIdsKey);
   } catch (_) {}
