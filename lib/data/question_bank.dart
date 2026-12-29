@@ -606,13 +606,13 @@ Wo ek idea samjhata hoon jisne mera banane ka tareeka badla. Phir dikhata hoon p
 Example: "Web course me seekha HTTP status codes error handling ko kaise shape karte hain. Apne task app API me 400 aur 401 sahi se use kiye."
 
 Interview me bolo: "Certificate plus applied concept plus project proof. Isse pata chalta hai seekhna tika hai."
-2¦easy¦What is the difference between C and C++?¦C is a procedural language. You write functions, and data sits separate in structs. C++ builds on C and adds classes, objects, templates, exceptions, and the STL library. So C++ supports procedural, object-oriented, and generic styles in one language.
+2¦easy¦What is the difference between C and C++?¦C is a procedural language. You write functions, and data sits separate in structs. C++ is built on C and adds classes, objects, templates, exceptions, and the STL library. So C++ lets you write procedural, object-oriented, and generic code in one language.
 
-Both give full control over memory and speed. But the style differs. In C, you pass a struct pointer to every function and clean up memory yourself. In C++, a class holds data and behaviour together, and its destructor cleans up automatically. This is called RAII.
+Both give full control over memory and speed. But the style differs. In C, you pass a struct pointer to each function and free memory yourself. In C++, a class keeps data and behaviour together, and its destructor frees memory on its own. This is called RAII.
 
-Example: C code calls free(p) by hand everywhere. C++ code uses a smart pointer, and memory frees itself when scope ends.
+Example: C code calls free(p) by hand. C++ code uses a smart pointer, and memory frees itself when scope ends.
 
-Interview line: "C is procedural, C++ is multi-paradigm with classes and RAII. C++ is not a strict superset of C."¦C ek procedural language hai. Aap functions likhte ho, aur data alag structs me rehta hai. C++ C ke upar banta hai aur classes, objects, templates, exceptions, aur STL library jodta hai. To C++ ek hi language me procedural, object-oriented, aur generic style deta hai.
+Interview line: "C is procedural. C++ is multi-paradigm with classes and RAII. C++ is not a strict superset of C."¦C ek procedural language hai. Aap functions likhte ho, aur data alag structs me rehta hai. C++ C ke upar banta hai aur classes, objects, templates, exceptions, aur STL library jodta hai. To C++ ek hi language me procedural, object-oriented, aur generic style deta hai.
 
 Dono memory aur speed par poora control dete hain. Par style alag hai. C me har function ko struct pointer bhejte ho aur memory khud saaf karte ho. C++ me class data aur behaviour saath rakhti hai, aur uska destructor khud saaf kar deta hai. Ise RAII kehte hain.
 
@@ -645,11 +645,11 @@ Pass by reference, C++ me, function ko caller ke variable ka dusra naam de deta 
 Example: swap ko caller ki values badalne ke liye reference ya pointer chahiye. Jo function bade vector ko sirf padhta hai, use const reference lena chahiye, copy nahi.
 
 Interview me bolo: "Copy hota hai ya nahi, original badalta hai ya nahi, null ho sakta hai ya nahi. Java hamesha pass by value hai."
-2¦medium¦What is the difference between malloc(), calloc(), realloc(), and free()?¦All four manage heap memory in C. malloc(size) books a block of bytes and leaves old garbage inside. Reading it before writing is undefined behaviour. calloc(n, size) books space for n items and fills every byte with zero. Safer, slightly slower.
+2¦medium¦What is the difference between malloc(), calloc(), realloc(), and free()?¦All four manage heap memory in C. malloc(size) takes a block of bytes and leaves old garbage inside. Reading it before writing is undefined behaviour. calloc(n, size) takes space for n items and fills every byte with zero. Safer, slightly slower.
 
 realloc(ptr, size) changes the size of an old block. Old data stays up to the smaller size. The block may move to a new address, so the old pointer becomes invalid. free(ptr) returns the block. Freeing twice is undefined. free(NULL) is safe.
 
-Example: malloc for 10 ints gives garbage values. calloc gives ten zeroes. Save realloc result in a temp first, so failure does not lose the old pointer.
+Example: malloc for 10 ints gives garbage values. calloc gives ten zeroes. Save the realloc result in a temp first, so failure does not lose the old pointer.
 
 Interview line: "malloc garbage, calloc zero, realloc may move, every allocation needs one free."¦Chaaron C me heap memory sambhalte hain. malloc(size) bytes ka block book karta hai aur andar purana garbage chhod deta hai. Likhe bina padhna undefined behaviour hai. calloc(n, size) n items ki jagah book karke har byte zero kar deta hai. Zyada safe, thoda slow.
 
@@ -675,7 +675,7 @@ Interview me bolo: "Allocated par unreachable matlab leak. Ownership se roko, sa
 
 Heap memory is a big shared pool. The program decides how long each block lives. It supports big and dynamic sizes. But allocation is slower, and someone must free each block, by hand, smart pointers, or garbage collector.
 
-Example: Local int array lives on stack and dies with the function. A linked list node from new lives on heap until freed.
+Example: A local int array lives on stack and dies with the function. A linked list node from new lives on heap until freed.
 
 Interview line: "Stack follows function scope, heap follows the program. Fast and small vs big and manual."¦Stack memory automatic hai. Har function call ek frame dhakelti hai jisme uske local variables hote hain. Function return kare to frame gayab. To allocation lagbhag free hai. Par stack chhota hai, per thread kuch megabytes hi. Bahut deep recursion ya bade local arrays use overflow kar dete hain.
 
@@ -712,7 +712,7 @@ Example: Scores ki list ke liye vector, sorted dictionary ke liye map, fast cach
 Interview me bolo: "STL matlab containers plus iterators plus algorithms. Order aur speed ki need se chuno."
 2¦medium¦What are smart pointers (unique_ptr, shared_ptr, weak_ptr)?¦Smart pointers own heap memory and free it automatically when they go out of scope. This is RAII. Leaks become rare.
 
-unique_ptr has exactly one owner. It cannot be copied, only moved. This is the default choice. shared_ptr allows many owners and keeps a count. When the last owner dies, count reaches zero and object is freed. weak_ptr only watches a shared object. It does not own it and does not raise the count. This breaks cycles where two objects hold each other forever.
+unique_ptr has exactly one owner. It cannot be copied, only moved. This is the default choice. shared_ptr allows many owners and keeps a count. When the last owner dies, the count reaches zero and the object is freed. weak_ptr only watches a shared object. It does not own it and does not raise the count. This breaks cycles where two objects hold each other forever.
 
 Example: Tree owns children with unique_ptr. Shared cache uses shared_ptr. Back-pointer to parent uses weak_ptr, so no cycle.
 
@@ -736,7 +736,7 @@ Struct me members default public hote hain. Class me members default private hot
 Example: Public x aur y wala Point natural struct hai. Private balance wala BankAccount natural class hai.
 
 Interview me bolo: "C++ me sirf default access alag hai. Plain data ke liye struct, protected data ke liye class."
-2¦medium¦What is a segmentation fault?¦A segmentation fault means the program touched memory it is not allowed to use. The operating system kills it with SIGSEGV signal.
+2¦medium¦What is a segmentation fault?¦A segmentation fault means the program used memory it is not allowed to use. The operating system kills it with a SIGSEGV signal.
 
 Common causes are simple. Using a null, dangling, or wild pointer. Reading or writing past the end of an array. Using memory after freeing it. Or stack overflow from very deep recursion. To debug, first reproduce the crash. Then read the backtrace in a debugger or core dump to find the exact line. AddressSanitizer catches the bad access early.
 
@@ -790,9 +790,9 @@ Example: SQUARE(i++) macro do baar increment karta hai. Inline square function n
 Interview me bolo: "Macro text replacement hai, inline asal typed function hai. Aaj constexpr prefer karo."
 2¦medium¦What is a virtual function and a virtual destructor? Why is it needed?¦A virtual function can be overridden by a derived class. When called through a base pointer, the program picks the function of the object's real type at runtime. Not the pointer's type. This is polymorphism. It works through a vtable, a table of function pointers for each class.
 
-Virtual destructor matters for the same reason. Delete a derived object through a base pointer, and if destructor is not virtual, only base part is cleaned. Derived resources leak. This is undefined behaviour.
+A virtual destructor matters for the same reason. Delete a derived object through a base pointer, and if the destructor is not virtual, only the base part is cleaned. Derived resources leak. This is undefined behaviour.
 
-Example: Base pointer p holds a Derived object. p draw calls Derived draw only if draw is virtual. delete p cleans everything only if destructor is virtual.
+Example: Base pointer p holds a Derived object. p draw calls Derived draw only if draw is virtual. delete p cleans everything only if the destructor is virtual.
 
 Interview line: "Virtual means real type decides at runtime. Base classes need virtual destructors."¦Virtual function ko derived class override kar sakti hai. Base pointer se bulane par program runtime par object ke asal type ka function chunta hai. Pointer ke type ka nahi. Yahi polymorphism hai. Ye vtable se chalta hai, har class ke function pointers ki table.
 
@@ -905,7 +905,7 @@ Overriding matlab subclass parent method ka apna version likhti hai. Same naam, 
 Example: print(int) aur print(String) overloads hain. Dog ka Animal ke speak() ko override karke bhaunkna override hai.
 
 Interview me bolo: "Overloading: same class, alag parameters, compile time. Overriding: child class, same signature, runtime."
-3¦easy¦What is an abstract class vs interface? When to use which?¦An abstract class cannot be instantiated. It can mix ready methods with abstract methods children must fill. It can also share state and common code inside one close family.
+3¦easy¦What is an abstract class vs interface? When to use which?¦An abstract class cannot be instantiated. You cannot make an object from it. It can mix ready methods with abstract methods children must fill. It can also share state and common code inside one close family.
 
 An interface is a contract. It declares what a type can do. In classic form it has no state and no implementation. Any class can promise to follow it, whatever its family. In Java, interfaces can also have default and static methods. A class can implement many interfaces but extend only one class.
 
@@ -1048,11 +1048,11 @@ Main use naam ki confusion saaf karna hai. Parameter ka naam field jaisa ho to t
 Example: Constructor me this.name = name parameter ko field me daalta hai, khud me nahi. this wapas karne se calls chain hoti hain jaise setX phir setY.
 
 Interview me bolo: "this current object hai. Same-naam fields aur chaining ke liye use karo."
-3¦medium¦What are SOLID principles? Explain briefly.¦SOLID is five design principles that keep OOP code easy to maintain as it grows. Single Responsibility: class should have one reason to change. Report class should not also print and save.
+3¦medium¦What are SOLID principles? Explain briefly.¦SOLID is five design principles that keep OOP code easy to maintain as it grows. Single Responsibility: a class should have one reason to change. A report class should not also print and save.
 
-Open-Closed: open for extension, closed for modification. New behaviour comes from new subclasses, not editing working code. Liskov Substitution: subclass must work anywhere parent is expected. Square must not break Rectangle contract. Interface Segregation: do not force clients to depend on methods they do not use. Split fat interfaces. Dependency Inversion: depend on abstractions, not concrete classes.
+Open-Closed: open for extension, closed for modification. New behaviour comes from new subclasses, not editing working code. Liskov Substitution: a subclass must work anywhere a parent is expected. A square must not break a rectangle contract. Interface Segregation: do not force clients to depend on methods they do not use. Split fat interfaces. Dependency Inversion: depend on abstractions, not concrete classes.
 
-Example: Service takes Repository interface. Database implementation can be swapped without changing service.
+Example: A service takes a Repository interface. A database implementation can be swapped without changing the service.
 
 Interview line: "Five principles, one goal: change stays local and cheap."¦SOLID paanch design principles hain jo OOP code ko badhne par bhi maintain karna asaan rakhte hain. Single Responsibility: class ke badalne ki ek wajah honi chahiye. Report class print aur save bhi na kare.
 
@@ -1779,7 +1779,7 @@ Aam wale hain arrays, linked lists, stacks, queues, hash tables aur trees. Array
 Example: 1 lakh names ki plain list me naam dhundhna ek ek karke check karta hai. Wahi names hash set me rakho, jawab ek step me aa jata hai. Data wahi hai. Structure ne sab badal diya.
 
 Interview me bolo: "Data structure matlab data kaise organized hai. Sahi chunav operations ko fast banata hai."
-4¦easy¦Explain Big-O, Big-Theta, and Big-Omega.¦These three describe how running time grows as input grows. Big-O is the upper bound. It says time will not grow faster than this. It is the worst case promise. Big-Omega is the lower bound. Time will not be less than this. Big-Theta is the tight bound, when upper and lower meet. The growth is exactly this.
+4¦easy¦Explain Big-O, Big-Theta, and Big-Omega.¦These three describe how running time grows as the input grows. Big-O is the upper bound. It says time will not grow faster than this. It is the worst case promise. Big-Omega is the lower bound. Time will not be less than this. Big-Theta is the tight bound, when upper and lower meet. The growth is exactly this.
 
 In interviews, Big-O is used most. People say an algorithm is O(n) or O(n log n). Constants are dropped, because for huge input only the growth shape matters.
 
@@ -1805,9 +1805,9 @@ Hash table: search, insert, delete average me O(1). Worst case O(n) hai agar kai
 Example: hash map me id se user dhundhna ek step hai. 1 lakh users ki plain list me wahi user dhundhne me 1 lakh steps lag sakte hain.
 
 Interview me bolo: "Array O(1) read, linked list jaane node par O(1) insert, hash average O(1), balanced BST O(log n)."
-4¦easy¦What is space complexity? What is auxiliary space?¦Space complexity means how much extra memory an algorithm needs as input grows. It is written like time complexity, such as O(1) or O(n). Auxiliary space is the extra space only, not counting the input itself. Total space is input plus auxiliary.
+4¦easy¦What is space complexity? What is auxiliary space?¦Space complexity means how much extra memory an algorithm needs as the input grows. It is written like time complexity, such as O(1) or O(n). Auxiliary space is the extra space only, not counting the input itself. Total space is input plus auxiliary.
 
-This matters when memory is limited, like on phones. A solution that is fast but eats huge memory may still fail. Interviewers often ask whether you can do it in O(1) extra space.
+This matters when memory is limited, like on phones. A solution that is fast but uses huge memory may still fail. Interviewers often ask whether you can do it in O(1) extra space.
 
 Example: reversing an array by swapping ends uses two pointers only. Auxiliary space is O(1). Copying it into a new array uses O(n) auxiliary space. Same answer, very different memory.
 
