@@ -204,6 +204,13 @@ class QuestionPackStore {
   static const versionKey = 'fynn_pack_version_v1';
   static const questionsKey = 'fynn_pack_questions_v1';
 
+  // A backup must not silently drop questions that have saved progress.
+  static Future<bool> validBackupRows(String raw) => Isolate.run(() {
+        final rows = jsonDecode(raw);
+        return rows is List && rows.every((row) => _parseRow(row) != null);
+      });
+
+  int _generation = 0;
   int _version = 0;
   List<PlacementQuestion> _questions = const [];
 
@@ -213,7 +220,9 @@ class QuestionPackStore {
   /// Read the cached pack. A corrupt cache reads as "no pack" instead
   /// of crashing; the next successful update overwrites it.
   Future<void> load() async {
+    final generation = ++_generation;
     final prefs = await SharedPreferences.getInstance();
+    if (generation != _generation) return;
     final version = prefs.get(versionKey);
     _version = version is int ? version : 0;
     _questions = const [];
@@ -221,14 +230,16 @@ class QuestionPackStore {
     if (raw is! String || raw.isEmpty) return;
     try {
       final existingIds = placementQuestions.map((q) => q.id).toSet();
-      _questions = await Isolate.run(() {
+      final questions = await Isolate.run(() {
         final rows = jsonDecode(raw);
         return rows is List
             ? _parseRows(rows, existingIds)
             : const <PlacementQuestion>[];
       });
+      // An update or another load may have finished while this was parsing.
+      if (generation == _generation) _questions = questions;
     } on FormatException {
-      _questions = const [];
+      // The old cache was cleared above. Do not clear a newer update.
     }
   }
 
@@ -268,6 +279,7 @@ class QuestionPackStore {
       questionsKey,
       jsonEncode(pack.questions.map(_questionToJson).toList()),
     );
+    _generation++;
     _version = pack.version;
     _questions = pack.questions;
     return PackUpdateOutcome(

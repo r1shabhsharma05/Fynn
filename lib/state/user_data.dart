@@ -230,7 +230,7 @@ class DataGuard {
     _reminderIdsKey,
     'fynn_streak_shown_v1',
     'fynn_streak_milestones_v1', // claimed +50 XP streak milestones
-    'fynn_daily_goal_v1', // daily question goal
+    DailyGoal.prefsKey, // daily question goal
     'fynn_reminder_time_v1', // daily reminder time (HH:mm)
     'fynn_voice_hinglish_v1', // voice mock language
     QuestionPackStore.versionKey,
@@ -343,20 +343,40 @@ class DataGuard {
     return restored;
   }
 
+  // Match the typed preference readers before changing any saved progress.
+  static bool _validPreference(String key, Object? value) => switch (key) {
+        QuestionPackStore.versionKey ||
+        DailyGoal.prefsKey ||
+        'fynn_quiz_done_v1' ||
+        'fynn_mocks_done_v1' => value is int,
+        'fynn_mock_best_v1' => value is double,
+        'fynn_notifications_enabled_v1' ||
+        'fynn_voice_hinglish_v1' => value is bool,
+        UserProfile.tracksKey ||
+        'fynn_done_v1' ||
+        'fynn_bookmarks_v1' ||
+        'fynn_revise_v1' ||
+        'fynn_activity_v1' ||
+        'fynn_aptitude_best_v1' ||
+        'fynn_mock_results_v1' ||
+        'fynn_resume_checklist_v1' ||
+        'fynn_streak_milestones_v1' ||
+        _reminderIdsKey => value is List && value.every((v) => v is String),
+        _ => value is String,
+      };
+
   static Future<int> _importPreferences(String raw) async {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map || decoded['data'] is! Map) return -1;
       final data = decoded['data'] as Map;
-      // Check the pack before writing even the first progress key. Older
-      // backups may omit the pack entirely.
-      if (data.containsKey(QuestionPackStore.versionKey) &&
-          data[QuestionPackStore.versionKey] is! int) {
-        return -1;
+      for (final entry in data.entries) {
+        final key = entry.key as String;
+        if (_isProtected(key) && !_validPreference(key, entry.value)) return -1;
       }
-      if (data.containsKey(QuestionPackStore.questionsKey)) {
-        final rows = data[QuestionPackStore.questionsKey];
-        if (rows is! String || jsonDecode(rows) is! List) return -1;
+      final rows = data[QuestionPackStore.questionsKey];
+      if (rows is String && !await QuestionPackStore.validBackupRows(rows)) {
+        return -1;
       }
       final prefs = await SharedPreferences.getInstance();
       var restored = 0;
@@ -364,12 +384,12 @@ class DataGuard {
         final key = '${entry.key}';
         if (!_isProtected(key)) continue;
         final value = entry.value;
-        if (key == _reminderIdsKey) {
+        if (key == _reminderIdsKey && value is List) {
           // Importing a list cannot unschedule this device's pending reminders.
           // Keep their IDs so turning notifications off can still cancel them.
-          if (value is! List) continue;
+          final existing = prefs.get(key);
           final ids = {
-            ...?prefs.getStringList(key),
+            if (existing is List) ...existing.whereType<String>(),
             ...value.map((id) => '$id'),
           };
           await prefs.setStringList(key, ids.toList());

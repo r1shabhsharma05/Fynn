@@ -22,7 +22,8 @@ class DailyGoal {
   /// Loads the saved daily goal from [SharedPreferences] and updates [notifier].
   static Future<int> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final goal = normalize(prefs.getInt(prefsKey));
+    final saved = prefs.get(prefsKey);
+    final goal = normalize(saved is int ? saved : null);
     notifier.value = goal;
     return goal;
   }

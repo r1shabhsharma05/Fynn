@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fynn_placement_prep/data/question_bank.dart';
 import 'package:fynn_placement_prep/features/question_packs.dart';
+import 'package:fynn_placement_prep/state/daily_goal.dart';
 import 'package:fynn_placement_prep/state/notifications.dart';
 import 'package:fynn_placement_prep/state/practice_store.dart';
 import 'package:fynn_placement_prep/state/study_plan.dart';
@@ -67,7 +68,7 @@ void main() {
     expect(practice.revise, {imported, builtIn});
   });
 
-  test('bad pack fields reject the import before any progress changes', () async {
+  test('bad fields reject the import before any progress changes', () async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('fynn_done_v1', [builtIn]);
     await prefs.setInt(QuestionPackStore.versionKey, 3);
@@ -76,6 +77,10 @@ void main() {
       {QuestionPackStore.questionsKey: 7},
       {QuestionPackStore.questionsKey: 'not JSON'},
       {QuestionPackStore.questionsKey: '{}'},
+      {QuestionPackStore.questionsKey: '[{"difficulty":"extreme"}]'},
+      {DailyGoal.prefsKey: '10'},
+      {'fynn_notifications_enabled_v1': 'false'},
+      {'fynn_bookmarks_v1': 'not a list'},
     ]) {
       final backup = jsonEncode({
         'data': {'fynn_done_v1': [], ...field},
@@ -86,17 +91,32 @@ void main() {
     }
   });
 
-  test('startup tolerates wrongly typed pack fields already on disk', () async {
+  test('startup tolerates wrongly typed pack and goal fields', () async {
     SharedPreferences.setMockInitialValues({
       QuestionPackStore.versionKey: '7',
       QuestionPackStore.questionsKey: 7,
+      DailyGoal.prefsKey: '10',
       'fynn_done_v1': [builtIn],
     });
     await packs.load();
     await practice.load();
     expect(packs.version, 0);
     expect(packs.questions, isEmpty);
+    expect(await DailyGoal.load(), DailyGoal.defaultGoal);
     expect(practice.done, {builtIn});
+  });
+
+  test('a valid reminder list can replace a malformed local value', () async {
+    const ids = 'fynn_remind_ids_v1';
+    SharedPreferences.setMockInitialValues({ids: 'broken'});
+    final backup = jsonEncode({
+      'data': {
+        ids: ['1042'],
+      },
+    });
+    expect(await DataGuard.importJson(backup), 1);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList(ids), ['1042']);
   });
 
   test('import keeps device reminder IDs needed to cancel pending alerts', () async {
