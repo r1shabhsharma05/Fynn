@@ -197,6 +197,12 @@ class DataGuard {
   static const schemaVersion = 1;
   static const _reminderIdsKey = 'fynn_remind_ids_v1';
 
+  // The notifications plugin accepts signed 32-bit IDs.
+  static int? reminderId(Object? value) {
+    final id = value is String ? int.tryParse(value, radix: 10) : null;
+    return id != null && id == id.toSigned(32) ? id : null;
+  }
+
   /// All user-data keys that must survive every update. Add new user
   /// keys here when they are created — never rename an existing key.
   static const protectedKeys = <String>[
@@ -327,10 +333,20 @@ class DataGuard {
     });
   }
 
+  static Future<void> _importQueue = Future.value();
+
   /// Settings Import: write a Fynn backup JSON back. Only protected
   /// keys are accepted; returns how many keys were restored, or -1
   /// when the text is not a valid Fynn backup.
-  static Future<int> importJson(String raw) async {
+  static Future<int> importJson(String raw) {
+    // Complete both the writes and the reloads before another import can
+    // replace the pack that PracticeStore uses to filter progress.
+    final next = _importQueue.then((_) => _restore(raw));
+    _importQueue = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
+
+  static Future<int> _restore(String raw) async {
     final restored = await _importPreferences(raw);
     if (restored <= 0) return restored;
 
@@ -360,8 +376,8 @@ class DataGuard {
         'fynn_aptitude_best_v1' ||
         'fynn_mock_results_v1' ||
         'fynn_resume_checklist_v1' ||
-        'fynn_streak_milestones_v1' ||
-        _reminderIdsKey => value is List && value.every((v) => v is String),
+        'fynn_streak_milestones_v1' => value is List && value.every((v) => v is String),
+        _reminderIdsKey => value is List && value.every((v) => reminderId(v) != null),
         _ => value is String,
       };
 
@@ -389,7 +405,8 @@ class DataGuard {
           // Keep their IDs so turning notifications off can still cancel them.
           final existing = prefs.get(key);
           final ids = {
-            if (existing is List) ...existing.whereType<String>(),
+            if (existing is List)
+              ...existing.whereType<String>().where((v) => reminderId(v) != null),
             ...value.map((id) => '$id'),
           };
           await prefs.setStringList(key, ids.toList());

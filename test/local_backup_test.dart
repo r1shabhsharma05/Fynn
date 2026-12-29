@@ -16,6 +16,15 @@ void main() {
   final builtIn = placementQuestions.first.id;
   const imported = 'pack_imported_1';
 
+  Map<String, String> question(String id) => {
+        'id': id,
+        'section': '6',
+        'difficulty': 'easy',
+        'question': 'What is a queue?',
+        'answerEnglish': 'First in, first out.',
+        'answerHinglish': 'Jo pehle aaya, woh pehle jayega.',
+      };
+
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await packs.load();
@@ -27,16 +36,7 @@ void main() {
       'schema': 1,
       'data': {
         QuestionPackStore.versionKey: 7,
-        QuestionPackStore.questionsKey: jsonEncode([
-          {
-            'id': imported,
-            'section': '6',
-            'difficulty': 'easy',
-            'question': 'What is a queue?',
-            'answerEnglish': 'First in, first out.',
-            'answerHinglish': 'Jo pehle aaya, woh pehle jayega.',
-          },
-        ]),
+        QuestionPackStore.questionsKey: jsonEncode([question(imported)]),
         'fynn_done_v1': [imported, 'removed_id'],
         'fynn_bookmarks_v1': [imported],
         'fynn_revise_v1': [imported],
@@ -68,6 +68,29 @@ void main() {
     expect(practice.revise, {imported, builtIn});
   });
 
+  test('overlapping imports each rehydrate their own progress', () async {
+    String backup(String id) => jsonEncode({
+          'data': {
+            QuestionPackStore.versionKey: 7,
+            QuestionPackStore.questionsKey: jsonEncode([question(id)]),
+            'fynn_done_v1': [id],
+          },
+        });
+
+    final seen = <Set<String>>[];
+    void record() => seen.add({...practice.done});
+    practice.addListener(record);
+    addTearDown(() => practice.removeListener(record));
+    await Future.wait([
+      DataGuard.importJson(backup('p7_a')),
+      DataGuard.importJson(backup('p7_b')),
+    ]);
+    expect(seen, [
+      {'p7_a'},
+      {'p7_b'},
+    ]);
+  });
+
   test('bad fields reject the import before any progress changes', () async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('fynn_done_v1', [builtIn]);
@@ -77,7 +100,11 @@ void main() {
       {QuestionPackStore.questionsKey: 7},
       {QuestionPackStore.questionsKey: 'not JSON'},
       {QuestionPackStore.questionsKey: '{}'},
-      {QuestionPackStore.questionsKey: '[{"difficulty":"extreme"}]'},
+      {QuestionPackStore.questionsKey: jsonEncode([
+        {...question(imported), 'difficulty': 'extreme'},
+      ])},
+      {'fynn_remind_ids_v1': ['bad']},
+      {'fynn_remind_ids_v1': ['2147483648']},
       {DailyGoal.prefsKey: '10'},
       {'fynn_notifications_enabled_v1': 'false'},
       {'fynn_bookmarks_v1': 'not a list'},
@@ -122,7 +149,7 @@ void main() {
   test('import keeps device reminder IDs needed to cancel pending alerts', () async {
     const ids = 'fynn_remind_ids_v1';
     SharedPreferences.setMockInitialValues({
-      ids: ['1042', '1002'],
+      ids: ['bad', '1042', '1002'],
     });
     final backup = jsonEncode({
       'data': {

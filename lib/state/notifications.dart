@@ -8,6 +8,7 @@ import 'notification_router.dart';
 import 'practice_store.dart';
 import 'question_of_day.dart';
 import 'study_plan.dart';
+import 'user_data.dart' show DataGuard;
 
 /// Local notification system. English copy, hard anti-spam rules:
 /// max 2 notifications per calendar day total (Question of the Day
@@ -378,8 +379,9 @@ Future<void> cancelQuestionReminders() async {
     final ids = prefs.getStringList(_remindIdsKey) ?? [];
     if (ids.isEmpty) return;
     final plugin = await _plugin();
-    for (final id in ids) {
-      await plugin.cancel(id: int.parse(id));
+    for (final raw in ids) {
+      final id = DataGuard.reminderId(raw);
+      if (id != null) await plugin.cancel(id: id);
     }
     await prefs.remove(_remindIdsKey);
   } catch (_) {}
