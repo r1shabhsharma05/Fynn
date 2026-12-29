@@ -3,6 +3,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../features/question_packs.dart';
+import 'daily_goal.dart';
+import 'practice_store.dart';
+
 /// Username profile + update-safe data guard.
 ///
 /// Every piece of user data lives under a stable `fynn_*_v1` key and is
@@ -326,6 +330,19 @@ class DataGuard {
   /// keys are accepted; returns how many keys were restored, or -1
   /// when the text is not a valid Fynn backup.
   static Future<int> importJson(String raw) async {
+    final restored = await _importPreferences(raw);
+    if (restored <= 0) return restored;
+
+    // PracticeStore drops IDs outside the loaded pack. Match startup order
+    // before the next edit can write that filtered progress back to disk.
+    await UserProfile.load();
+    await QuestionPackStore.instance.load();
+    await PracticeStore.instance.load();
+    await DailyGoal.load();
+    return restored;
+  }
+
+  static Future<int> _importPreferences(String raw) async {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map || decoded['data'] is! Map) return -1;
