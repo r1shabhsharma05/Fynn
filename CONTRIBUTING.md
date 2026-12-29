@@ -20,11 +20,14 @@ tolerated. See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 - **Testing** — install the APK, try real flows on a real phone, report bugs
   with steps and screenshots.
 
-New here? Start with a
-[good first issue](https://github.com/r1shabhsharma05/Fynn/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
-Comment on the issue before you start so two people do not build the same
-thing. If nobody replies within a few days, open the pull request anyway and
-link the issue.
+New here? Start with an unassigned
+[good first issue](https://github.com/r1shabhsharma05/Fynn/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee).
+Good first issues should state the problem, expected result, files to inspect,
+acceptance criteria and verification steps. Comment with your plan before you
+start so two people do not build the same thing, then wait for the maintainer
+to confirm or assign it. The maintainer aims to reply within two working
+days. If there is no reply, add one polite follow-up; do not open a duplicate
+pull request for an issue someone else is already working on.
 
 ## Ground rules
 
@@ -84,8 +87,10 @@ python3 tool/ci/prepare_android.py
 
 ### Firebase is optional
 
-You do **not** need Firebase to develop Fynn. Without configuration the app
-runs fully on-device; Google sign-in and cloud backup simply stay
+You do **not** need Firebase, an API key or `google-services.json` to develop
+Fynn. Clone the repository and run the commands above with no `--dart-define`
+values. Core preparation, local progress, bookmarks, mocks and tests work
+on-device; Google sign-in, cloud backup and Firebase Analytics stay
 unavailable. To test backup against your own Firebase project, follow
 [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md) and pass values with
 `--dart-define`. Never commit your Firebase files.
@@ -151,6 +156,19 @@ pull request, and append new questions without reordering existing ones.
   needs justification in the issue first.
 - Keep scrolling screens fast: no backdrop blur on scrolling cards, lazy
   lists for long content, images decoded at display size.
+
+## Your first pull request
+
+1. Choose one unassigned good first issue and read its acceptance criteria.
+2. Comment with the files you plan to change and how you will verify the fix.
+3. Wait for maintainer confirmation or assignment before writing code.
+4. Make the smallest complete change for that issue only.
+5. Run the verification steps in the issue plus `flutter analyze` and
+   `flutter test`.
+6. Open the pull request with `Fixes #123`, a short explanation, test results
+   and screenshots for UI changes.
+7. Respond to review comments in the same branch. If you get stuck, ask on
+   the issue or pull request instead of silently abandoning it.
 
 ## Branch, commit and pull request workflow
 

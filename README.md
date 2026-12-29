@@ -162,6 +162,15 @@ flutter run
 
 > The Android platform folder is generated locally with `flutter create`, so it is not committed to this repository.
 
+### Run without Firebase secrets
+
+No Firebase project, API key or `google-services.json` is needed for normal
+development. Clone the repository and use the commands above without any
+`--dart-define` values. Core preparation, local progress, bookmarks, mocks and
+tests work on-device. Google sign-in, cloud backup and Firebase Analytics stay
+unavailable until a maintainer supplies Firebase configuration at build time.
+Never commit Firebase files or secrets; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ### Test and analyse
 
 ```sh
@@ -235,11 +244,12 @@ Start with the [contributing guide](CONTRIBUTING.md). For a wrong answer, use th
 
 Contributions are welcome — question quality, accessibility, tests and documentation are all useful. Read the **[contributing guide](CONTRIBUTING.md)** first: setup, ground rules, question-bank format and the pull request workflow all live there. New here? Pick a [good first issue](https://github.com/r1shabhsharma05/Fynn/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
-1. Browse the [open issues](https://github.com/r1shabhsharma05/Fynn/issues) and comment on one before starting, so work is not duplicated.
-2. Fork the repository and create a branch from `main`.
-3. Keep answers in simple English with an example and an interview line; add the Hinglish version where the section has one.
-4. Run `flutter test` and `flutter analyze` before opening a pull request.
-5. Never commit secrets, keystores, `google-services.json` or `.env` files.
+1. Pick an unassigned [good first issue](https://github.com/r1shabhsharma05/Fynn/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee) and comment with your plan before starting, so work is not duplicated.
+2. Wait for the maintainer to confirm or assign it. The maintainer aims to reply within two working days; if there is no reply, add one polite follow-up instead of opening a duplicate pull request.
+3. Fork the repository and create a branch from `main`.
+4. Keep the change limited to that one issue. For answers, use simple English with an example and an interview line; add the Hinglish version where the section has one.
+5. Run `flutter analyze` and `flutter test`, then open a pull request that links the issue with `Fixes #123`.
+6. Never commit secrets, keystores, `google-services.json` or `.env` files.
 
 Found a wrong answer or a broken screen? [Open an issue](https://github.com/r1shabhsharma05/Fynn/issues/new) with the question or screen name and what you expected.
 
