@@ -42,6 +42,7 @@
 - [Project structure](#project-structure)
 - [Optional Firebase cloud backup](#optional-firebase-cloud-backup)
 - [Privacy and offline behaviour](#privacy-and-offline-behaviour)
+- [FAQ](#faq)
 - [Contributing](#contributing)
 - [Contributors](#contributors)
 - [Roadmap](#roadmap)
@@ -206,6 +207,29 @@ Without Firebase configuration the app still builds and runs; sign-in and backup
 - Progress, bookmarks and resume-viva analysis stay on your device unless you enable cloud backup.
 - Anonymous Firebase Analytics counts app opens and screens so the app can improve. It does not collect your name or email.
 - Privacy policy: [fynn.r1shabh.me](https://fynn.r1shabh.me) (also linked from Settings → About in the app).
+
+## FAQ
+
+**Does Fynn work offline?**
+Core prep works offline: the question bank, company sets, mocks and aptitude quizzes are inside the app. Voice mock usually needs internet. Cloud backup and update checks always do.
+
+**Do I need to log in?**
+No login needed. Google sign-in is only for optional cloud backup.
+
+**How do I install the APK?**
+On your Android phone, [download the APK](https://fynn.r1shabh.me/fynn.apk) and open the file. Android may ask you to allow installs from your browser. Allow it, then tap Install.
+
+**Will my streak survive an update?**
+Yes, if you install the new APK over the old one. Your streak, XP and progress stay on the phone. If Android refuses the update, don't uninstall yet: see the next question. Versions before 1.4.0 can't update in place, because the package name changed.
+
+**What happens if I uninstall the app or change phones?**
+Without a backup, your progress is lost. To keep it, export a backup under Settings → Backup & restore first, then import it on the new install.
+
+**Can I use Fynn on an iPhone or from the Play Store?**
+Not now. Fynn is Android-only and comes as an APK from the website and this repository's releases.
+
+**How can I contribute or report a wrong answer?**
+Start with the [contributing guide](CONTRIBUTING.md). For a wrong answer, use the [question correction template](https://github.com/r1shabhsharma05/Fynn/issues/new?template=question_correction.yml).
 
 ## Contributing
 
