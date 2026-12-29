@@ -223,7 +223,7 @@ On your Android phone, [download the APK](https://fynn.r1shabh.me/fynn.apk) and 
 Yes, if you install the new APK over the old one. Your streak, XP and progress stay on the phone. If Android refuses the update, don't uninstall yet: see the next question. Versions before 1.4.0 can't update in place, because the package name changed.
 
 **What happens if I uninstall the app or change phones?**
-Without cloud backup, your progress is lost. To keep it, sign in under Settings → Cloud backup and make a backup first. Then sign in again on the new install to restore it.
+Without a backup, your progress is lost. To keep it, export a backup under Settings → Backup & restore first, then import it on the new install.
 
 **Can I use Fynn on an iPhone or from the Play Store?**
 Not now. Fynn is Android-only and comes as an APK from the website and this repository's releases.
