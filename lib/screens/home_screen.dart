@@ -474,7 +474,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ValueListenableBuilder<int>(
                   valueListenable: DailyGoal.notifier,
                   builder: (_, goal, __) => Text(
-                      'Today ${_store.doneToday}/$goal',
+                      'Today ${DailyGoal.cappedProgress(_store.doneToday, goal)}/$goal',
                       style: const TextStyle(
                           color: _secondary,
                           fontSize: 12,

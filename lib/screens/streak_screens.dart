@@ -998,7 +998,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                             ],
                           ),
                         ),
-                        for (final v in [3, 5, 10])
+                        for (final v in DailyGoal.options)
                           Padding(
                             padding: const EdgeInsets.only(left: 6),
                             child: ChoiceChip(

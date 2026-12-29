@@ -17,6 +17,7 @@ import 'screens/username_screen.dart';
 import 'features/question_packs.dart';
 import 'features/app_update.dart';
 import 'state/cloud_backup.dart';
+import 'state/daily_goal.dart';
 import 'state/notification_router.dart';
 import 'state/notifications.dart';
 import 'state/gamification.dart';
@@ -1122,13 +1123,13 @@ class _DailyGoalSettings extends StatefulWidget {
 }
 
 class _DailyGoalSettingsState extends State<_DailyGoalSettings> {
-  int _goal = 5;
+  int _goal = DailyGoal.defaultGoal;
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((p) {
+    DailyGoal.load().then((v) {
       if (mounted) {
-        setState(() => _goal = p.getInt('fynn_daily_goal_v1') ?? 5);
+        setState(() => _goal = v);
       }
     });
   }
@@ -1143,13 +1144,12 @@ class _DailyGoalSettingsState extends State<_DailyGoalSettings> {
           const Expanded(
               child: Text('Daily goal', style: _SettingsScreen._rowText)),
           const SizedBox(width: 8),
-          for (final value in const [5, 10, 15]) ...[
-            if (value != 5) const SizedBox(width: 4),
+          for (final value in DailyGoal.options) ...[
+            if (value != DailyGoal.options.first) const SizedBox(width: 4),
             GestureDetector(
               onTap: () async {
                 setState(() => _goal = value);
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.setInt('fynn_daily_goal_v1', value);
+                await DailyGoal.save(value);
               },
               child: Container(
                 padding:
