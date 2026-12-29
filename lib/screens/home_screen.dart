@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../widgets/perf_glass.dart';
 
 import '../data/question_bank.dart';
+import '../state/daily_goal.dart';
 import '../state/gamification.dart';
 import '../state/practice_store.dart';
 import '../state/question_of_day.dart';
@@ -139,6 +140,12 @@ class _HomeScreenState extends State<HomeScreen> {
   final _search = TextEditingController();
   bool _notifUnread = true;
   bool _streakLabel = false;
+
+  @override
+  void initState() {
+    super.initState();
+    DailyGoal.load();
+  }
 
   @override
   void dispose() {
@@ -464,11 +471,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         height: 1.2,
                         fontWeight: FontWeight.w700)),
                 const Spacer(),
-                Text('Today ${_store.doneToday}/5',
-                    style: const TextStyle(
-                        color: _secondary,
-                        fontSize: 12,
-                        fontFeatures: [FontFeature.tabularFigures()])),
+                ValueListenableBuilder<int>(
+                  valueListenable: DailyGoal.notifier,
+                  builder: (_, goal, __) => Text(
+                      'Today ${_store.doneToday}/$goal',
+                      style: const TextStyle(
+                          color: _secondary,
+                          fontSize: 12,
+                          fontFeatures: [FontFeature.tabularFigures()])),
+                ),
                 const SizedBox(width: 8),
                 Text('$done of $total Qs',
                     maxLines: 1,

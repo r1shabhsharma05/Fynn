@@ -9,9 +9,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/question_bank.dart';
+import '../state/daily_goal.dart';
 import '../state/gamification.dart';
 import '../state/notifications.dart';
 import '../state/practice_store.dart';
@@ -165,6 +165,7 @@ class _StreakCelebrationScreenState extends State<StreakCelebrationScreen> {
   @override
   void initState() {
     super.initState();
+    DailyGoal.load();
     notificationsEnabled().then((v) {
       if (mounted) setState(() => _reminderOn = v);
     });
@@ -191,9 +192,10 @@ class _StreakCelebrationScreenState extends State<StreakCelebrationScreen> {
         ),
         child: SafeArea(
           child: AnimatedBuilder(
-            animation: store,
+            animation: Listenable.merge([store, DailyGoal.notifier]),
             builder: (context, _) {
               final streak = store.currentStreak;
+              final dailyGoal = DailyGoal.notifier.value;
               final now = DateTime.now();
               final today = DateTime(now.year, now.month, now.day);
               // Calendar week, Monday first, left to right — same
@@ -218,7 +220,8 @@ class _StreakCelebrationScreenState extends State<StreakCelebrationScreen> {
               final selected = _selectedDay ?? todayIndex;
               final selectedDate = DateTime(
                   weekStart.year, weekStart.month, weekStart.day + selected);
-              final goalDone = store.doneToday > 5 ? 5 : store.doneToday;
+              final goalDone =
+                  DailyGoal.cappedProgress(store.doneToday, dailyGoal);
               // Streak may have started last week; say so, so the
               // number never looks bigger than this week's checks.
               final streakEnd = store.openedOn(today)
@@ -231,8 +234,8 @@ class _StreakCelebrationScreenState extends State<StreakCelebrationScreen> {
                       '${dayNames[streakStart.weekday - 1]}'
                   : '';
               final detail = selected == todayIndex
-                  ? "${nameFor(selected)} · Today's $goalDone/5 goal"
-                      '${goalDone >= 5 ? ' completed' : ''}$sinceNote'
+                  ? "${nameFor(selected)} · Today's $goalDone/$dailyGoal goal"
+                      '${DailyGoal.isCompleted(store.doneToday, dailyGoal) ? ' completed' : ''}$sinceNote'
                   : selectedDate.isAfter(today)
                       ? '${nameFor(selected)} · Coming up'
                       : store.openedOn(selectedDate)
@@ -685,24 +688,20 @@ class _QuestsScreenState extends State<QuestsScreen> {
   static const _primary2 = Color(0xFFADC6FF);
   static const _muted2 = Color(0xFFC1C6D7);
   static const _card2 = Color(0xD90C0E13);
-  static const dailyGoalKey = 'fynn_daily_goal_v1';
-
-  int _dailyGoal = 5;
+  int _dailyGoal = DailyGoal.defaultGoal;
 
   @override
   void initState() {
     super.initState();
     Gamification.refreshXp();
-    SharedPreferences.getInstance().then((prefs) {
-      final v = prefs.getInt(dailyGoalKey);
-      if (mounted && v != null) setState(() => _dailyGoal = v);
+    DailyGoal.load().then((v) {
+      if (mounted) setState(() => _dailyGoal = v);
     });
   }
 
   Future<void> _setDailyGoal(int v) async {
     setState(() => _dailyGoal = v);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(dailyGoalKey, v);
+    await DailyGoal.save(v);
     await DataGuard.writeBackup();
   }
 
