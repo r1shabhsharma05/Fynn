@@ -67,6 +67,25 @@ void main() {
     expect(practice.revise, {imported, builtIn});
   });
 
+  test('import keeps device reminder IDs needed to cancel pending alerts', () async {
+    const ids = 'fynn_remind_ids_v1';
+    SharedPreferences.setMockInitialValues({
+      ids: ['1042', '1002'],
+    });
+    final backup = jsonEncode({
+      'data': {
+        ids: ['1002', '1015'],
+        'fynn_notifications_enabled_v1': false,
+      },
+    });
+
+    await DataGuard.importJson(backup);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList(ids), unorderedEquals(['1042', '1002', '1015']));
+    expect(await notificationsEnabled(), isFalse);
+  });
+
   test('a backup without a pack restores built-in progress', () async {
     final backup = jsonEncode({
       'data': {

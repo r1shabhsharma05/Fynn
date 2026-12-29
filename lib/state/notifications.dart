@@ -43,13 +43,26 @@ Future<bool> notificationsEnabled() async {
   return prefs.getBool(_enabledKey) ?? true;
 }
 
+// The plugin schedules one alert at a time. A cancellation must run after
+// any batch already in flight, including those started by a backup import.
+Future<void> _notificationQueue = Future.value();
+
+Future<void> queueNotificationUpdate(Future<void> Function() update) {
+  final next = _notificationQueue.then((_) => update());
+  // Return the error to this caller without preventing later cancellations.
+  _notificationQueue = next.catchError((Object _) {});
+  return next;
+}
+
 Future<void> setNotificationsEnabled(bool enabled) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.setBool(_enabledKey, enabled);
   if (!enabled) {
-    await cancelEngagementNotifications();
-    await cancelQuestionOfDayNotifications();
-    await cancelQuestionReminders();
+    await queueNotificationUpdate(() async {
+      await cancelEngagementNotifications();
+      await cancelQuestionOfDayNotifications();
+      await cancelQuestionReminders();
+    });
   }
 }
 
@@ -199,7 +212,10 @@ Future<void> cancelEngagementNotifications() async {
 
 /// Re-arm engagement notifications from current state. Call on every
 /// app open. Best-effort: never throws.
-Future<void> scheduleEngagementNotifications() async {
+Future<void> scheduleEngagementNotifications() =>
+    queueNotificationUpdate(_scheduleEngagementNotifications);
+
+Future<void> _scheduleEngagementNotifications() async {
   try {
     if (!await notificationsEnabled()) return;
     final store = PracticeStore.instance;

@@ -195,6 +195,7 @@ class DataGuard {
 
   static const backupKey = 'fynn_backup_snapshot_v1';
   static const schemaVersion = 1;
+  static const _reminderIdsKey = 'fynn_remind_ids_v1';
 
   /// All user-data keys that must survive every update. Add new user
   /// keys here when they are created — never rename an existing key.
@@ -226,7 +227,7 @@ class DataGuard {
     'fynn_drive_company_v1',
     'fynn_drive_date_v1',
     'fynn_notifications_enabled_v1',
-    'fynn_remind_ids_v1',
+    _reminderIdsKey,
     'fynn_streak_shown_v1',
     'fynn_streak_milestones_v1', // claimed +50 XP streak milestones
     'fynn_daily_goal_v1', // daily question goal
@@ -352,7 +353,16 @@ class DataGuard {
         final key = '${entry.key}';
         if (!_isProtected(key)) continue;
         final value = entry.value;
-        if (value is String) {
+        if (key == _reminderIdsKey) {
+          // Importing a list cannot unschedule this device's pending reminders.
+          // Keep their IDs so turning notifications off can still cancel them.
+          if (value is! List) continue;
+          final ids = {
+            ...?prefs.getStringList(key),
+            ...value.map((id) => '$id'),
+          };
+          await prefs.setStringList(key, ids.toList());
+        } else if (value is String) {
           await prefs.setString(key, value);
         } else if (value is int) {
           await prefs.setInt(key, value);
