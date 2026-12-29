@@ -233,8 +233,8 @@ class DataGuard {
     'fynn_daily_goal_v1', // daily question goal
     'fynn_reminder_time_v1', // daily reminder time (HH:mm)
     'fynn_voice_hinglish_v1', // voice mock language
-    'fynn_pack_version_v1',
-    'fynn_pack_questions_v1',
+    QuestionPackStore.versionKey,
+    QuestionPackStore.questionsKey,
   ];
 
   /// Dynamic keys (per-question reminder labels).
@@ -347,9 +347,20 @@ class DataGuard {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map || decoded['data'] is! Map) return -1;
+      final data = decoded['data'] as Map;
+      // Check the pack before writing even the first progress key. Older
+      // backups may omit the pack entirely.
+      if (data.containsKey(QuestionPackStore.versionKey) &&
+          data[QuestionPackStore.versionKey] is! int) {
+        return -1;
+      }
+      if (data.containsKey(QuestionPackStore.questionsKey)) {
+        final rows = data[QuestionPackStore.questionsKey];
+        if (rows is! String || jsonDecode(rows) is! List) return -1;
+      }
       final prefs = await SharedPreferences.getInstance();
       var restored = 0;
-      for (final entry in (decoded['data'] as Map).entries) {
+      for (final entry in data.entries) {
         final key = '${entry.key}';
         if (!_isProtected(key)) continue;
         final value = entry.value;

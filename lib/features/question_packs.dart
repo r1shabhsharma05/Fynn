@@ -214,10 +214,11 @@ class QuestionPackStore {
   /// of crashing; the next successful update overwrites it.
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    _version = prefs.getInt(versionKey) ?? 0;
+    final version = prefs.get(versionKey);
+    _version = version is int ? version : 0;
     _questions = const [];
-    final raw = prefs.getString(questionsKey);
-    if (raw == null || raw.isEmpty) return;
+    final raw = prefs.get(questionsKey);
+    if (raw is! String || raw.isEmpty) return;
     try {
       final existingIds = placementQuestions.map((q) => q.id).toSet();
       _questions = await Isolate.run(() {

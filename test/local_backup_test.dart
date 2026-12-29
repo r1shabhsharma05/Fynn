@@ -67,6 +67,38 @@ void main() {
     expect(practice.revise, {imported, builtIn});
   });
 
+  test('bad pack fields reject the import before any progress changes', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('fynn_done_v1', [builtIn]);
+    await prefs.setInt(QuestionPackStore.versionKey, 3);
+    for (final field in [
+      {QuestionPackStore.versionKey: '7'},
+      {QuestionPackStore.questionsKey: 7},
+      {QuestionPackStore.questionsKey: 'not JSON'},
+      {QuestionPackStore.questionsKey: '{}'},
+    ]) {
+      final backup = jsonEncode({
+        'data': {'fynn_done_v1': [], ...field},
+      });
+      expect(await DataGuard.importJson(backup), -1);
+      expect(prefs.getStringList('fynn_done_v1'), [builtIn]);
+      expect(prefs.getInt(QuestionPackStore.versionKey), 3);
+    }
+  });
+
+  test('startup tolerates wrongly typed pack fields already on disk', () async {
+    SharedPreferences.setMockInitialValues({
+      QuestionPackStore.versionKey: '7',
+      QuestionPackStore.questionsKey: 7,
+      'fynn_done_v1': [builtIn],
+    });
+    await packs.load();
+    await practice.load();
+    expect(packs.version, 0);
+    expect(packs.questions, isEmpty);
+    expect(practice.done, {builtIn});
+  });
+
   test('import keeps device reminder IDs needed to cancel pending alerts', () async {
     const ids = 'fynn_remind_ids_v1';
     SharedPreferences.setMockInitialValues({
