@@ -1102,7 +1102,7 @@ class _NotificationSettingsState extends State<_NotificationSettings> {
                     context: context,
                     initialTime: TimeOfDay(hour: _hour, minute: _minute),
                   );
-                  if (picked == null) return;
+                  if (!mounted || picked == null) return;
                   setState(() {
                     _hour = picked.hour;
                     _minute = picked.minute;

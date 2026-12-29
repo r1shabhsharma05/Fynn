@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fynn_placement_prep/state/notifications.dart';
 import 'package:fynn_placement_prep/state/user_data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 void main() {
   test('backup export/import round-trips protected keys only', () async {
@@ -36,5 +37,7 @@ void main() {
     );
     final streakN = planned.firstWhere((n) => n.id == 10);
     expect(streakN.when, DateTime(2026, 12, 20, 7, 30));
+    expect(streakN.scheduledDate(tz.UTC),
+        tz.TZDateTime(tz.UTC, 2026, 12, 20, 7, 30));
   });
 }

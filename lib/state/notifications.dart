@@ -61,6 +61,10 @@ class PlannedNotification {
   final String title;
   final String body;
   final String payload;
+
+  tz.TZDateTime scheduledDate(tz.Location location) =>
+      tz.TZDateTime(
+          location, when.year, when.month, when.day, when.hour, when.minute);
 }
 
 // Rotating funny lines. Respectful, never harsh guilt-tripping.
@@ -236,8 +240,7 @@ Future<void> scheduleEngagementNotifications() async {
         id: n.id,
         title: n.title,
         body: n.body,
-        scheduledDate:
-            tz.TZDateTime(tz.local, n.when.year, n.when.month, n.when.day, n.when.hour),
+        scheduledDate: n.scheduledDate(tz.local),
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'fynn_reminders',
