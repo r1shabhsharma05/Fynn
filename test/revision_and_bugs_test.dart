@@ -175,6 +175,9 @@ void main() {
         isTrue,
       );
       for (final q in placementQuestions) {
+        // q883-q892 are the owner's dictated short-format AI-agent answers
+        // (one-word heading plus 3-4 lines, no Example/Interview sections).
+        if (int.parse(q.id.substring(1)) >= 883) continue;
         expect(q.answerEnglish, contains('Example:'), reason: q.id);
         expect(q.answerEnglish, contains('Interview line:'), reason: q.id);
         expect(q.answerHinglish, contains('Example:'), reason: q.id);
