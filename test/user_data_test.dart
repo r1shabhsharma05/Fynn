@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -93,6 +94,19 @@ void main() {
       await DataGuard.writeBackup(); // nothing left to snapshot
       expect(prefs.getString(DataGuard.backupKey), snapshot);
       expect(await DataGuard.restoreMissing(), 1);
+    });
+
+    test('backup export bytes round-trip non-ASCII text', () async {
+      SharedPreferences.setMockInitialValues({
+        'fynn_username_v1': 'अर्जुन ₹ 🎓',
+        'fynn_remind_label_q5': 'कल सुबह revise करना',
+      });
+      final bytes = await DataGuard.exportBytes();
+      final decoded = jsonDecode(utf8.decode(bytes)) as Map;
+      expect(decoded['data']['fynn_username_v1'], 'अर्जुन ₹ 🎓');
+      expect(decoded['data']['fynn_remind_label_q5'], 'कल सुबह revise करना');
+      SharedPreferences.setMockInitialValues({});
+      expect(await DataGuard.importJson(utf8.decode(bytes)), 2);
     });
   });
 

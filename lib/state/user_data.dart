@@ -1,11 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../features/question_packs.dart';
-import 'daily_goal.dart';
-import 'practice_store.dart';
 
 /// Username profile + update-safe data guard.
 ///
@@ -195,13 +192,6 @@ class DataGuard {
 
   static const backupKey = 'fynn_backup_snapshot_v1';
   static const schemaVersion = 1;
-  static const _reminderIdsKey = 'fynn_remind_ids_v1';
-
-  // The notifications plugin accepts signed 32-bit IDs.
-  static int? reminderId(Object? value) {
-    final id = value is String ? int.tryParse(value, radix: 10) : null;
-    return id != null && id == id.toSigned(32) ? id : null;
-  }
 
   /// All user-data keys that must survive every update. Add new user
   /// keys here when they are created — never rename an existing key.
@@ -233,14 +223,14 @@ class DataGuard {
     'fynn_drive_company_v1',
     'fynn_drive_date_v1',
     'fynn_notifications_enabled_v1',
-    _reminderIdsKey,
+    'fynn_remind_ids_v1',
     'fynn_streak_shown_v1',
     'fynn_streak_milestones_v1', // claimed +50 XP streak milestones
-    DailyGoal.prefsKey, // daily question goal
+    'fynn_daily_goal_v1', // daily question goal
     'fynn_reminder_time_v1', // daily reminder time (HH:mm)
     'fynn_voice_hinglish_v1', // voice mock language
-    QuestionPackStore.versionKey,
-    QuestionPackStore.questionsKey,
+    'fynn_pack_version_v1',
+    'fynn_pack_questions_v1',
   ];
 
   /// Dynamic keys (per-question reminder labels).
@@ -314,6 +304,8 @@ class DataGuard {
   }
 
   /// Local JSON progress file (Settings Export): every protected key.
+  static Future<Uint8List> exportBytes() async => utf8.encode(await exportJson());
+
   static Future<String> exportJson() async {
     final prefs = await SharedPreferences.getInstance();
     final data = <String, Object?>{};
@@ -333,84 +325,20 @@ class DataGuard {
     });
   }
 
-  static Future<void> _importQueue = Future.value();
-
   /// Settings Import: write a Fynn backup JSON back. Only protected
   /// keys are accepted; returns how many keys were restored, or -1
   /// when the text is not a valid Fynn backup.
-  static Future<int> importJson(String raw) {
-    // Complete both the writes and the reloads before another import can
-    // replace the pack that PracticeStore uses to filter progress.
-    final next = _importQueue.then((_) => _restore(raw));
-    _importQueue = next.then<void>((_) {}, onError: (Object _) {});
-    return next;
-  }
-
-  static Future<int> _restore(String raw) async {
-    final restored = await _importPreferences(raw);
-    if (restored <= 0) return restored;
-
-    // PracticeStore drops IDs outside the loaded pack. Match startup order
-    // before the next edit can write that filtered progress back to disk.
-    await UserProfile.load();
-    await QuestionPackStore.instance.load();
-    await PracticeStore.instance.load();
-    await DailyGoal.load();
-    return restored;
-  }
-
-  // Match the typed preference readers before changing any saved progress.
-  static bool _validPreference(String key, Object? value) => switch (key) {
-        QuestionPackStore.versionKey ||
-        DailyGoal.prefsKey ||
-        'fynn_quiz_done_v1' ||
-        'fynn_mocks_done_v1' => value is int,
-        'fynn_mock_best_v1' => value is double,
-        'fynn_notifications_enabled_v1' ||
-        'fynn_voice_hinglish_v1' => value is bool,
-        UserProfile.tracksKey ||
-        'fynn_done_v1' ||
-        'fynn_bookmarks_v1' ||
-        'fynn_revise_v1' ||
-        'fynn_activity_v1' ||
-        'fynn_aptitude_best_v1' ||
-        'fynn_mock_results_v1' ||
-        'fynn_resume_checklist_v1' ||
-        'fynn_streak_milestones_v1' => value is List && value.every((v) => v is String),
-        _reminderIdsKey => value is List && value.every((v) => reminderId(v) != null),
-        _ => value is String,
-      };
-
-  static Future<int> _importPreferences(String raw) async {
+  static Future<int> importJson(String raw) async {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map || decoded['data'] is! Map) return -1;
-      final data = decoded['data'] as Map;
-      for (final entry in data.entries) {
-        final key = entry.key as String;
-        if (_isProtected(key) && !_validPreference(key, entry.value)) return -1;
-      }
-      final rows = data[QuestionPackStore.questionsKey];
-      if (rows is String && !await QuestionPackStore.validBackupRows(rows)) {
-        return -1;
-      }
       final prefs = await SharedPreferences.getInstance();
       var restored = 0;
-      for (final entry in data.entries) {
+      for (final entry in (decoded['data'] as Map).entries) {
         final key = '${entry.key}';
         if (!_isProtected(key)) continue;
         final value = entry.value;
-        if (key == _reminderIdsKey && value is List) {
-          // Importing a list cannot unschedule this device's pending reminders.
-          // Keep their IDs so turning notifications off can still cancel them.
-          final existing = prefs.get(key);
-          final ids = {
-            if (existing is List)
-              ...existing.whereType<String>().where((v) => reminderId(v) != null),
-            ...value.map((id) => '$id'),
-          };
-          await prefs.setStringList(key, ids.toList());
-        } else if (value is String) {
+        if (value is String) {
           await prefs.setString(key, value);
         } else if (value is int) {
           await prefs.setInt(key, value);

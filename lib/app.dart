@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
@@ -17,7 +16,6 @@ import 'screens/username_screen.dart';
 import 'features/question_packs.dart';
 import 'features/app_update.dart';
 import 'state/cloud_backup.dart';
-import 'state/daily_goal.dart';
 import 'state/notification_router.dart';
 import 'state/notifications.dart';
 import 'state/gamification.dart';
@@ -267,7 +265,7 @@ class _MainShellState extends State<_MainShell> {
                 onSettings: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                         settings: const RouteSettings(name: 'settings'),
-                        builder: (_) => const _SettingsPage()))),
+                        builder: (_) => const _SettingsScreen()))),
             QuestionBankScreen(
                 key: const PageStorageKey('tab-questions'),
                 title: 'Questions',
@@ -276,25 +274,25 @@ class _MainShellState extends State<_MainShell> {
                 onSettings: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                         settings: const RouteSettings(name: 'settings'),
-                        builder: (_) => const _SettingsPage()))),
+                        builder: (_) => const _SettingsScreen()))),
             RoadmapScreen(
                 key: const PageStorageKey('tab-roadmap'),
                 onSettings: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                         settings: const RouteSettings(name: 'settings'),
-                        builder: (_) => const _SettingsPage()))),
+                        builder: (_) => const _SettingsScreen()))),
             CompaniesScreen(
                 key: const PageStorageKey('tab-company'),
                 onSettings: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                         settings: const RouteSettings(name: 'settings'),
-                        builder: (_) => const _SettingsPage()))),
+                        builder: (_) => const _SettingsScreen()))),
             ToolsScreen(
                 key: const PageStorageKey('tab-tools'),
                 onSettings: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                         settings: const RouteSettings(name: 'settings'),
-                        builder: (_) => const _SettingsPage()))),
+                        builder: (_) => const _SettingsScreen()))),
           ],
         ),
         bottomNavigationBar: RepaintBoundary(
@@ -675,22 +673,8 @@ class _MockScorecardScreen extends StatelessWidget {
 /// reminder time, backup export/import, tap-again reset, grouped
 /// About card, mono footer. Nothing added that the zip does not
 /// have; every row is real.
-class _SettingsPage extends StatefulWidget {
-  const _SettingsPage();
-
-  @override
-  State<_SettingsPage> createState() => _SettingsScreen();
-}
-
-class _SettingsScreen extends State<_SettingsPage> {
-  int _imports = 0;
-
-  // These cards read saved preferences in initState. Recreate just the
-  // cards after import, preserving the backup status and scroll position.
-  Widget _preference(Widget card) => KeyedSubtree(
-        key: ValueKey((card.runtimeType, _imports)),
-        child: card,
-      );
+class _SettingsScreen extends StatelessWidget {
+  const _SettingsScreen();
 
   static const _bg = Color(0xFF111318);
   static const _onSurface = Color(0xFFE2E2E9);
@@ -912,17 +896,17 @@ class _SettingsScreen extends State<_SettingsPage> {
                   ]),
                 ),
                 const SizedBox(height: 8),
-                _preference(const _NotificationSettings()),
+                const _NotificationSettings(),
                 const SizedBox(height: 8),
-                _preference(const _DailyGoalSettings()),
+                const _DailyGoalSettings(),
                 const SizedBox(height: 8),
-                _preference(const _VoiceLanguageSettings()),
+                const _VoiceLanguageSettings(),
                 const SizedBox(height: 8),
-                _preference(const _PackUpdateSettings()),
+                const _PackUpdateSettings(),
                 const SizedBox(height: 16),
                 _section('PROGRESS'),
                 const SizedBox(height: 8),
-                _BackupSettings(onRestored: () => setState(() => _imports++)),
+                const _BackupSettings(),
                 const SizedBox(height: 8),
                 const _ResetSettings(),
                 const SizedBox(height: 16),
@@ -1102,7 +1086,7 @@ class _NotificationSettingsState extends State<_NotificationSettings> {
                     context: context,
                     initialTime: TimeOfDay(hour: _hour, minute: _minute),
                   );
-                  if (!mounted || picked == null) return;
+                  if (picked == null) return;
                   setState(() {
                     _hour = picked.hour;
                     _minute = picked.minute;
@@ -1137,13 +1121,13 @@ class _DailyGoalSettings extends StatefulWidget {
 }
 
 class _DailyGoalSettingsState extends State<_DailyGoalSettings> {
-  int _goal = DailyGoal.defaultGoal;
+  int _goal = 5;
   @override
   void initState() {
     super.initState();
-    DailyGoal.load().then((v) {
+    SharedPreferences.getInstance().then((p) {
       if (mounted) {
-        setState(() => _goal = v);
+        setState(() => _goal = p.getInt('fynn_daily_goal_v1') ?? 5);
       }
     });
   }
@@ -1158,12 +1142,13 @@ class _DailyGoalSettingsState extends State<_DailyGoalSettings> {
           const Expanded(
               child: Text('Daily goal', style: _SettingsScreen._rowText)),
           const SizedBox(width: 8),
-          for (final value in DailyGoal.options) ...[
-            if (value != DailyGoal.options.first) const SizedBox(width: 4),
+          for (final value in const [5, 10, 15]) ...[
+            if (value != 5) const SizedBox(width: 4),
             GestureDetector(
               onTap: () async {
                 setState(() => _goal = value);
-                await DailyGoal.save(value);
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setInt('fynn_daily_goal_v1', value);
               },
               child: Container(
                 padding:
@@ -1359,9 +1344,7 @@ class _PackUpdateSettingsState extends State<_PackUpdateSettings> {
 /// Backup & restore (zip): local JSON progress file. Export shares
 /// the file, Import reads a pasted backup back in.
 class _BackupSettings extends StatefulWidget {
-  const _BackupSettings({required this.onRestored});
-  final VoidCallback onRestored;
-
+  const _BackupSettings();
   @override
   State<_BackupSettings> createState() => _BackupSettingsState();
 }
@@ -1384,11 +1367,11 @@ class _BackupSettingsState extends State<_BackupSettings> {
       );
 
   Future<void> _export() async {
-    final json = await DataGuard.exportJson();
+    final bytes = await DataGuard.exportBytes();
     if (!mounted) return;
     setState(() => _status = 'Backup JSON ready');
     await Share.shareXFiles(
-      [XFile.fromData(Uint8List.fromList(json.codeUnits), name: 'fynn-backup.json', mimeType: 'application/json')],
+      [XFile.fromData(bytes, name: 'fynn-backup.json', mimeType: 'application/json')],
       text: 'Fynn progress backup',
     );
   }
@@ -1419,17 +1402,12 @@ class _BackupSettingsState extends State<_BackupSettings> {
     );
     if (raw == null || raw.trim().isEmpty || !mounted) return;
     final restored = await DataGuard.importJson(raw.trim());
+    if (!mounted) return;
     if (restored > 0) {
-      if (await notificationsEnabled()) {
-        await scheduleQuestionOfDayNotifications();
-        // Reads the restored drive target and reminder time.
-        await scheduleEngagementNotifications();
-      } else {
-        await setNotificationsEnabled(false);
-      }
+      await PracticeStore.instance.load();
+      await UserProfile.load();
     }
     if (!mounted) return;
-    if (restored > 0) widget.onRestored();
     setState(() => _status = restored > 0
         ? 'Backup restored'
         : 'That is not a valid Fynn backup');
