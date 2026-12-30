@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
@@ -1384,11 +1383,11 @@ class _BackupSettingsState extends State<_BackupSettings> {
       );
 
   Future<void> _export() async {
-    final json = await DataGuard.exportJson();
+    final bytes = await DataGuard.exportBytes();
     if (!mounted) return;
     setState(() => _status = 'Backup JSON ready');
     await Share.shareXFiles(
-      [XFile.fromData(Uint8List.fromList(json.codeUnits), name: 'fynn-backup.json', mimeType: 'application/json')],
+      [XFile.fromData(bytes, name: 'fynn-backup.json', mimeType: 'application/json')],
       text: 'Fynn progress backup',
     );
   }

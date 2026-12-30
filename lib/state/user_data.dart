@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -314,6 +315,8 @@ class DataGuard {
   }
 
   /// Local JSON progress file (Settings Export): every protected key.
+  static Future<Uint8List> exportBytes() async => utf8.encode(await exportJson());
+
   static Future<String> exportJson() async {
     final prefs = await SharedPreferences.getInstance();
     final data = <String, Object?>{};
