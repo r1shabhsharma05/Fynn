@@ -162,6 +162,10 @@ flutter run
 
 > The Android platform folder is generated locally with `flutter create`, so it is not committed to this repository.
 
+On Windows for the first time? See
+[Windows first setup and troubleshooting](CONTRIBUTING.md#windows-first-setup-and-troubleshooting)
+in the contributing guide.
+
 ### Run without Firebase secrets
 
 No Firebase project, API key or `google-services.json` is needed for normal
