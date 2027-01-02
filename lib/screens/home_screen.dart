@@ -470,23 +470,30 @@ class _HomeScreenState extends State<HomeScreen> {
                         fontSize: 26,
                         height: 1.2,
                         fontWeight: FontWeight.w700)),
-                const Spacer(),
-                ValueListenableBuilder<int>(
-                  valueListenable: DailyGoal.notifier,
-                  builder: (_, goal, __) => Text(
-                      'Today ${DailyGoal.cappedProgress(_store.doneToday, goal)}/$goal',
-                      style: const TextStyle(
-                          color: _secondary,
-                          fontSize: 12,
-                          fontFeatures: [FontFeature.tabularFigures()])),
-                ),
                 const SizedBox(width: 8),
-                Text('$done of $total Qs',
-                    maxLines: 1,
-                    style: const TextStyle(
-                        color: _variant,
-                        fontSize: 12,
-                        fontFeatures: [FontFeature.tabularFigures()])),
+                Expanded(
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      ValueListenableBuilder<int>(
+                        valueListenable: DailyGoal.notifier,
+                        builder: (_, goal, __) => Text(
+                            'Today ${DailyGoal.cappedProgress(_store.doneToday, goal)}/$goal',
+                            style: const TextStyle(
+                                color: _secondary,
+                                fontSize: 12,
+                                fontFeatures: [FontFeature.tabularFigures()])),
+                      ),
+                      Text('$done of $total Qs',
+                          style: const TextStyle(
+                              color: _variant,
+                              fontSize: 12,
+                              fontFeatures: [FontFeature.tabularFigures()])),
+                    ],
+                  ),
+                ),
               ]),
           const SizedBox(height: 8),
           ClipRRect(
