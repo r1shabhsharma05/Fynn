@@ -74,6 +74,7 @@ class _RevisionScreenState extends State<RevisionScreen> {
   late List<_RevisionItem> _items;
   int _index = 0;
   bool _showAnswer = false;
+  bool _ratingInProgress = false;
   int _gotIt = 0;
 
   @override
@@ -83,14 +84,26 @@ class _RevisionScreenState extends State<RevisionScreen> {
   }
 
   Future<void> _rate(RevisionRating rating) async {
+    if (_ratingInProgress || !_showAnswer || _index >= _items.length) return;
     final item = _items[_index];
-    if (rating != RevisionRating.again) _gotIt++;
-    await _store.rateRevision(item.id, rating);
-    if (!mounted) return;
-    setState(() {
-      _index++;
-      _showAnswer = false;
-    });
+    setState(() => _ratingInProgress = true);
+    try {
+      await _store.rateRevision(item.id, rating);
+      if (!mounted) return;
+      setState(() {
+        if (rating != RevisionRating.again) _gotIt++;
+        _index++;
+        _showAnswer = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Could not save your rating. Please try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _ratingInProgress = false);
+    }
   }
 
   @override
@@ -209,11 +222,45 @@ class _RevisionScreenState extends State<RevisionScreen> {
             ),
             const SizedBox(height: 24),
             Row(children: [
-              Expanded(child: OutlinedButton(onPressed: () => _rate(RevisionRating.again), style: OutlinedButton.styleFrom(foregroundColor: _white, side: const BorderSide(color: _border), minimumSize: const Size.fromHeight(49), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), child: const Text('Again · 1d'))),
+              Expanded(
+                  child: OutlinedButton(
+                      onPressed: _ratingInProgress
+                          ? null
+                          : () => _rate(RevisionRating.again),
+                      style: OutlinedButton.styleFrom(
+                          foregroundColor: _white,
+                          side: const BorderSide(color: _border),
+                          minimumSize: const Size.fromHeight(49),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14))),
+                      child: const Text('Again · 1d'))),
               const SizedBox(width: 8),
-              Expanded(child: GlassButton(onPressed: () => _rate(RevisionRating.good), style: FilledButton.styleFrom(backgroundColor: _silver, foregroundColor: _background, minimumSize: const Size.fromHeight(49), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), child: const Text('Good', style: TextStyle(fontWeight: FontWeight.w600)))),
+              Expanded(
+                  child: GlassButton(
+                      onPressed: _ratingInProgress
+                          ? null
+                          : () => _rate(RevisionRating.good),
+                      style: FilledButton.styleFrom(
+                          backgroundColor: _silver,
+                          foregroundColor: _background,
+                          minimumSize: const Size.fromHeight(49),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14))),
+                      child: const Text('Good',
+                          style: TextStyle(fontWeight: FontWeight.w600)))),
               const SizedBox(width: 8),
-              Expanded(child: OutlinedButton(onPressed: () => _rate(RevisionRating.easy), style: OutlinedButton.styleFrom(foregroundColor: _green, side: const BorderSide(color: _green), minimumSize: const Size.fromHeight(49), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), child: const Text('Easy'))),
+              Expanded(
+                  child: OutlinedButton(
+                      onPressed: _ratingInProgress
+                          ? null
+                          : () => _rate(RevisionRating.easy),
+                      style: OutlinedButton.styleFrom(
+                          foregroundColor: _green,
+                          side: const BorderSide(color: _green),
+                          minimumSize: const Size.fromHeight(49),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14))),
+                      child: const Text('Easy'))),
             ]),
           ],
         ],

@@ -30,6 +30,8 @@ class PracticeStore extends ChangeNotifier {
   // due tomorrow. Self-rating drives the gap: Again +1d, Good +3/+7/+14d
   // then it leaves the queue, Easy jumps a stage.
   final Map<String, RevisionEntry> revisionQueue = {};
+  // A failed write must not restore a card from before a progress reset/load.
+  int _revisionEpoch = 0;
 
   // Questions marked done today ('yyyy-MM-dd:count'), for the home
   // prep card's "Today x/5". Stale dates read as 0.
@@ -72,6 +74,7 @@ class PracticeStore extends ChangeNotifier {
       ..addAll((prefs.getStringList(_activityKey) ?? const [])
           .where((k) => parseKey(k) != null && dateKey(parseKey(k)!) == k));
     _doneTodayRaw = prefs.getString(_doneTodayKey) ?? '';
+    _revisionEpoch++;
     revisionQueue.clear();
     final rawRevision = prefs.getString(_revisionKey);
     if (rawRevision != null) {
@@ -94,9 +97,9 @@ class PracticeStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _saveRevision() async {
+  Future<bool> _saveRevision() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+    return prefs.setString(
       _revisionKey,
       jsonEncode({
         for (final e in revisionQueue.entries)
@@ -162,20 +165,55 @@ class PracticeStore extends ChangeNotifier {
       {DateTime? now}) async {
     final entry = revisionQueue[id];
     if (entry == null) return;
+    final epoch = _revisionEpoch;
     final (stage, gap) = nextRevision(entry.stage, rating);
-    if (gap == null) {
+    final nextEntry = gap == null
+        ? null
+        : RevisionEntry(
+            dueKey: _dayKey(now ?? DateTime.now(), gap),
+            stage: stage,
+          );
+    final removedMark = nextEntry == null && revise.remove(id);
+    if (nextEntry == null) {
       revisionQueue.remove(id);
-      revise.remove(id);
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_reviseKey, revise.toList());
     } else {
-      revisionQueue[id] = RevisionEntry(
-        dueKey: _dayKey(now ?? DateTime.now(), gap),
-        stage: stage,
-      );
+      revisionQueue[id] = nextEntry;
     }
     notifyListeners();
-    await _saveRevision();
+
+    try {
+      if (removedMark) {
+        final prefs = await SharedPreferences.getInstance();
+        if (!await prefs.setStringList(_reviseKey, revise.toList())) {
+          throw StateError('Could not save revision mark.');
+        }
+      }
+      if (!await _saveRevision()) {
+        throw StateError('Could not save revision rating.');
+      }
+    } catch (_) {
+      // Retry must start from the original rating, not advance it again.
+      // Do not restore a card that has since been changed or reset.
+      if (epoch == _revisionEpoch && identical(revisionQueue[id], nextEntry)) {
+        revisionQueue[id] = entry;
+        if (removedMark) revise.add(id);
+        notifyListeners();
+
+        // SharedPreferences updates its cache before the platform write.
+        // Restore the previous values, including a partially saved graduation.
+        // Storage may still be unavailable; preserve the original failure.
+        if (removedMark) {
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setStringList(_reviseKey, revise.toList());
+          } catch (_) {}
+        }
+        try {
+          await _saveRevision();
+        } catch (_) {}
+      }
+      rethrow;
+    }
   }
 
   /// Reviewed correctly ("Good").
@@ -328,6 +366,7 @@ class PracticeStore extends ChangeNotifier {
     done.clear();
     _doneTodayRaw = '';
     revise.clear();
+    _revisionEpoch++;
     revisionQueue.clear();
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
