@@ -95,6 +95,82 @@ unavailable. To test backup against your own Firebase project, follow
 [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md) and pass values with
 `--dart-define`. Never commit your Firebase files.
 
+### Windows first setup and troubleshooting
+
+First time on Windows? This is the short path from a fresh machine to
+Fynn running on an emulator or phone. The commands follow the official
+Flutter Android setup guide
+(<https://docs.flutter.dev/platform-integration/android/setup>).
+
+1. **Install the prerequisites.** [Flutter](https://docs.flutter.dev/get-started/install)
+   **3.50.2** (the version CI uses), the latest stable
+   [Android Studio](https://developer.android.com/studio), and Git.
+   Open a **new** terminal after installing so `flutter` is on your
+   `PATH`.
+2. **Install the Android SDK tools.** In Android Studio open
+   **Tools → SDK Manager → SDK Tools** and make sure **Android SDK
+   Build-Tools**, **Android SDK Command-line Tools**, **Android
+   Emulator**, and **Android SDK Platform-Tools** are installed
+   (tick anything missing, then **Apply**).
+3. **Accept the Android licences** and read each one before agreeing:
+
+   ```sh
+   flutter doctor --android-licenses
+   ```
+
+4. **Check the setup:**
+
+   ```sh
+   flutter doctor
+   ```
+
+   Fix anything reported under **Android toolchain** or **Android
+   Studio**, then run `flutter doctor` again until those sections are
+   clean.
+5. **Start a device.** Either create and start an emulator in Android
+   Studio (**Tools → Device Manager → Create Virtual Device**, pick a
+   phone and a system image, then press the run icon), or connect a
+   physical phone with **Developer options** and **USB debugging**
+   enabled — on Windows, install your phone maker's OEM USB driver
+   first, and accept the "allow USB debugging" prompt on the phone.
+   Confirm Flutter can see it:
+
+   ```sh
+   flutter emulators
+   flutter devices
+   ```
+
+   At least one entry should show the **android** platform.
+6. **Clone and run Fynn:**
+
+   ```sh
+   git clone https://github.com/r1shabhsharma05/Fynn.git
+   cd Fynn
+   flutter create --platforms=android .
+   flutter pub get
+   flutter run
+   ```
+
+   The `android/` folder is generated locally by `flutter create` and
+   is not committed. If your local build needs the same Android patches
+   CI applies, run `python3 tool/ci/prepare_android.py` (see "Clone and
+   run" above).
+
+You do **not** need Firebase, an API key, or `google-services.json` for
+any of this — see "Firebase is optional" above. Never commit Firebase
+files or secrets.
+
+Common first-run problems:
+
+| Problem | Next step |
+| --- | --- |
+| `flutter` is not recognized as a command | Flutter's `bin` folder is not on your `PATH`, or the terminal was opened before installing. Add it to `PATH`, open a new terminal, and retry `flutter doctor`. |
+| "Some Android licenses not accepted" | Run `flutter doctor --android-licenses` and accept each licence, then re-run `flutter doctor`. |
+| `flutter doctor` says the Android SDK Command-line Tools are missing | Android Studio → **Tools → SDK Manager → SDK Tools** → tick **Android SDK Command-line Tools**, **Apply**, then re-run `flutter doctor`. |
+| `flutter run` finds no device | Start the emulator first (Device Manager run icon) or reconnect the phone with USB debugging on, then check `flutter devices` shows an android target. |
+| `android/` folder missing or the build complains about it | It is generated, not committed: run `flutter create --platforms=android .` in the repo root, then `flutter pub get`. |
+| Build asks for `google-services.json` or a Firebase key | You do not need one for normal development. Run with no `--dart-define` values; do not add Firebase files to the repo. |
+
 ### Tests and analysis
 
 Run both before every pull request — CI runs the same checks:
